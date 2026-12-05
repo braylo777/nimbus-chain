@@ -2029,4 +2029,53 @@ mod v2_tests {
             assert!(dec(&snap[..n]).is_err());
         }
     }
+
+    #[test]
+    fn snapshot_decode_refuses_malformed_pq_sections() {
+        let enc = |a: &Admission| {
+            let mut v = Vec::new();
+            a.encode_into(&mut v);
+            v
+        };
+        let dec = |b: &[u8]| {
+            let mut r = Reader::new(b);
+            Admission::decode_from(&mut r).and_then(|a| r.end().map(|_| a))
+        };
+        let ed = |seed: u8| SigningKey::from_bytes(&[seed; 32]).verifying_key();
+        let pq = |seed: u8| HybridSigner::from_seeds([seed; 32], [seed + 1; 32]).public().pq_bytes();
+        let mut plain = Admission::new();
+        plain.register(7, ed(11)).unwrap();
+        let p = enc(&plain);
+        // The max-life flag byte: the first byte that changes when the PQ section appears.
+        let mut h = plain.clone();
+        h.set_h2(H2);
+        let hs = enc(&h);
+        let flag = p.iter().zip(&hs).position(|(a, b)| a != b).unwrap();
+        assert_eq!((p[flag], hs[flag]), (0, 2));
+        for f in 4..=255u8 {
+            let mut b = p.clone();
+            b[flag] = f;
+            assert!(dec(&b).is_err(), "flag {f}");
+        }
+        // Empty section: flag bit set, no H2 and no keys.
+        let mut empty = hs.clone();
+        let tail = empty.len() - 13; // opt64(h2) ‖ count(0)
+        empty[tail..tail + 9].fill(0);
+        assert!(dec(&empty).is_err());
+        // Two PQ keys (accounts 7 and 8).
+        let mut a = plain.clone();
+        a.register(8, ed(21)).unwrap();
+        a.register_pq(7, &pq(11)).unwrap();
+        a.register_pq(8, &pq(21)).unwrap();
+        let snap = enc(&a);
+        assert!(dec(&snap).is_ok());
+        let rec = 4 + nimbus_sig::v2::PQ_KEY_LEN;
+        let second = snap.len() - rec;
+        // Duplicate account, unsorted accounts, unknown account.
+        for acct in [7u32, 6, 9] {
+            let mut b = snap.clone();
+            b[second..second + 4].copy_from_slice(&acct.to_be_bytes());
+            assert!(dec(&b).is_err(), "second account {acct}");
+        }
+    }
 }
