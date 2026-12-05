@@ -34,12 +34,20 @@ pub const BRIDGE_TAG: u8 = 0x10;
 pub const INTENT_LEN: usize = 43;
 pub const WIRE_LEN: usize = INTENT_LEN + 32 + 64 + 1;
 pub const WIRE_VERSION: u8 = 1;
+/// Rule v2 (hybrid Ed25519 + ML-DSA-44, see `nimbus_sig::v2`): v1 layout ‖ ML-DSA-44 key ‖ ML-DSA-44 signature, then
+/// version byte 2. The Ed25519 half signs `nimbus_sig::v2::ed_digest(digest)`, so it still batches as an `Item`.
+pub const WIRE_VERSION_V2: u8 = 2;
+pub const PQ_LEN: usize = nimbus_sig::v2::PQ_KEY_LEN + nimbus_sig::v2::PQ_SIG_LEN;
+pub const WIRE_LEN_V2: usize = WIRE_LEN + PQ_LEN;
+pub const ACTION_WIRE_LEN_V2: usize = ACTION_WIRE_LEN + PQ_LEN;
 pub const ACTION_LEN: usize = 65;
 pub const ACTION_WIRE_LEN: usize = ACTION_LEN + 32 + 64 + 1;
 pub const BRIDGE_LEN: usize = 113;
 pub const MAX_BRIDGE_SIGNERS: usize = 16;
 /// Longest entry (kind byte + a bridge operation with the maximum number of signatures).
-pub const ENTRY_MAX: usize = 1 + BRIDGE_LEN + 1 + MAX_BRIDGE_SIGNERS * 66 + 1;
+pub const ENTRY_MAX: usize = 1 + ACTION_WIRE_LEN_V2;
+const _: () = assert!(1 + BRIDGE_LEN + 1 + MAX_BRIDGE_SIGNERS * 66 + 1 <= ENTRY_MAX);
+const _: () = assert!(WIRE_LEN_V2 <= ACTION_WIRE_LEN_V2);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OrderError {
@@ -47,6 +55,10 @@ pub enum OrderError {
     Version,
     Field(&'static str),
     UnknownAccount,
+    /// The message's signature version is not the one required at this slot (v1 before H2, v2 from H2).
+    SigVersion,
+    /// v2 message from an account without a registered ML-DSA-44 key, or with a different one.
+    PqKeyMismatch,
     KeyMismatch,
     BadSignature,
     /// A small-order, non-canonical or undecodable public key.
@@ -181,11 +193,75 @@ impl Intent {
     }
 }
 
+/// The post-quantum half of a v2 message: ML-DSA-44 key (1,312 B) and signature (2,420 B) over the digest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PqHalf {
+    pub key: Vec<u8>,
+    pub sig: Vec<u8>,
+}
+
+/// Split a client wire message: (body, ed key, ed sig, pq half). `body_len` is the intent/action length.
+fn split_client(b: &[u8], body_len: usize, v1_len: usize) -> Result<(&[u8], [u8; 32], [u8; 64], Option<PqHalf>), OrderError> {
+    let v2_len = v1_len + PQ_LEN;
+    let version = *b.last().ok_or(OrderError::Length)?;
+    match (b.len(), version) {
+        (n, WIRE_VERSION) if n == v1_len => {}
+        (n, WIRE_VERSION_V2) if n == v2_len => {}
+        (n, _) if n == v1_len || n == v2_len => return Err(OrderError::Version),
+        _ => return Err(OrderError::Length),
+    }
+    let pubkey = b[body_len..body_len + 32].try_into().expect("32 bytes");
+    let sig = b[body_len + 32..body_len + 96].try_into().expect("64 bytes");
+    let pq = (version == WIRE_VERSION_V2).then(|| {
+        let at = body_len + 96;
+        PqHalf {
+            key: b[at..at + nimbus_sig::v2::PQ_KEY_LEN].to_vec(),
+            sig: b[at + nimbus_sig::v2::PQ_KEY_LEN..at + PQ_LEN].to_vec(),
+        }
+    });
+    Ok((&b[..body_len], pubkey, sig, pq))
+}
+
+fn join_client(body: &[u8], pubkey: &[u8; 32], sig: &[u8; 64], pq: &Option<PqHalf>) -> Vec<u8> {
+    let mut v = Vec::with_capacity(body.len() + 97 + if pq.is_some() { PQ_LEN } else { 0 });
+    v.extend_from_slice(body);
+    v.extend_from_slice(pubkey);
+    v.extend_from_slice(sig);
+    match pq {
+        None => v.push(WIRE_VERSION),
+        Some(p) => {
+            v.extend_from_slice(&p.key);
+            v.extend_from_slice(&p.sig);
+            v.push(WIRE_VERSION_V2);
+        }
+    }
+    v
+}
+
+/// The (ed message, check) for a client message: v1 signs the digest; v2's Ed25519 half signs `ed_digest(digest)` and
+/// its ML-DSA-44 half must verify against the embedded keys.
+fn client_check(digest: &Hash, pubkey: &[u8; 32], pq: &Option<PqHalf>) -> Result<Hash, OrderError> {
+    match pq {
+        None => Ok(*digest),
+        Some(p) => {
+            let mut full = pubkey.to_vec();
+            full.extend_from_slice(&p.key);
+            let k = nimbus_sig::v2::HybridKey::from_bytes(&full).ok_or(OrderError::WeakKey)?;
+            if p.sig.len() != nimbus_sig::v2::PQ_SIG_LEN || !nimbus_sig::v2::verify_pq_half(&k, digest, &p.sig) {
+                return Err(OrderError::BadSignature);
+            }
+            Ok(nimbus_sig::v2::ed_digest(digest))
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignedOrder {
     pub intent: Intent,
     pub pubkey: [u8; 32],
     pub sig: [u8; 64],
+    /// `Some` for rule-v2 (hybrid) messages.
+    pub pq: Option<PqHalf>,
 }
 
 impl SignedOrder {
@@ -194,45 +270,45 @@ impl SignedOrder {
             intent,
             pubkey: key.verifying_key().to_bytes(),
             sig: key.sign(&intent.digest()).to_bytes(),
+            pq: None,
         }
     }
 
-    pub fn to_bytes(&self) -> [u8; WIRE_LEN] {
-        let mut b = [0u8; WIRE_LEN];
-        b[..INTENT_LEN].copy_from_slice(&self.intent.encode());
-        b[INTENT_LEN..INTENT_LEN + 32].copy_from_slice(&self.pubkey);
-        b[INTENT_LEN + 32..INTENT_LEN + 96].copy_from_slice(&self.sig);
-        b[WIRE_LEN - 1] = WIRE_VERSION;
-        b
+    /// Rule v2: sign with a hybrid signer (Ed25519 + ML-DSA-44).
+    pub fn sign_v2(intent: Intent, key: &nimbus_sig::v2::HybridSigner) -> SignedOrder {
+        let (pubkey, sig, pq) = sign_hybrid(&intent.digest(), key);
+        SignedOrder { intent, pubkey, sig, pq: Some(pq) }
+    }
+
+    /// v1: `WIRE_LEN` bytes; v2: `WIRE_LEN_V2` bytes.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        join_client(&self.intent.encode(), &self.pubkey, &self.sig, &self.pq)
     }
 
     /// Parse untrusted bytes. Never panics; checks structure only.
     pub fn from_bytes(b: &[u8]) -> Result<SignedOrder, OrderError> {
-        if b.len() != WIRE_LEN {
-            return Err(OrderError::Length);
-        }
-        if b[WIRE_LEN - 1] != WIRE_VERSION {
-            return Err(OrderError::Version);
-        }
+        let (body, pubkey, sig, pq) = split_client(b, INTENT_LEN, WIRE_LEN)?;
         Ok(SignedOrder {
-            intent: Intent::decode(&b[..INTENT_LEN])?,
-            pubkey: b[INTENT_LEN..INTENT_LEN + 32].try_into().expect("32 bytes"),
-            sig: b[INTENT_LEN + 32..INTENT_LEN + 96]
-                .try_into()
-                .expect("64 bytes"),
+            intent: Intent::decode(body)?,
+            pubkey,
+            sig,
+            pq,
         })
     }
 
-    /// Signature check against the embedded key (no account binding).
+    /// Signature check against the embedded key(s) (no account binding).
     pub fn signature_valid(&self) -> bool {
-        CheckedKey::new(self.pubkey)
-            .is_some_and(|k| nimbus_sig::verify(&k, &self.intent.digest(), &self.sig))
+        let Ok(msg) = client_check(&self.intent.digest(), &self.pubkey, &self.pq) else {
+            return false;
+        };
+        CheckedKey::new(self.pubkey).is_some_and(|k| nimbus_sig::verify(&k, &msg, &self.sig))
     }
 
-    /// Verify against the embedded key and wrap as `Verified`.
+    /// Verify against the embedded key(s) and wrap as `Verified`.
     pub fn verify(self) -> Result<Verified, OrderError> {
         let k = CheckedKey::new(self.pubkey).ok_or(OrderError::WeakKey)?;
-        if nimbus_sig::verify(&k, &self.intent.digest(), &self.sig) {
+        let msg = client_check(&self.intent.digest(), &self.pubkey, &self.pq)?;
+        if nimbus_sig::verify(&k, &msg, &self.sig) {
             Ok(Verified(Entry::Order(self)))
         } else {
             Err(OrderError::BadSignature)
@@ -322,11 +398,27 @@ impl Action {
     }
 }
 
+/// Hybrid signature over a digest: (ed key, ed sig over `ed_digest(digest)`, pq half over `digest`).
+fn sign_hybrid(digest: &Hash, key: &nimbus_sig::v2::HybridSigner) -> ([u8; 32], [u8; 64], PqHalf) {
+    let all = key.sign(digest);
+    let public = key.public().to_bytes();
+    (
+        public[..32].try_into().expect("32"),
+        all[..64].try_into().expect("64"),
+        PqHalf {
+            key: public[32..].to_vec(),
+            sig: all[64..].to_vec(),
+        },
+    )
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignedAction {
     pub action: Action,
     pub pubkey: [u8; 32],
     pub sig: [u8; 64],
+    /// `Some` for rule-v2 (hybrid) messages.
+    pub pq: Option<PqHalf>,
 }
 
 impl SignedAction {
@@ -335,27 +427,25 @@ impl SignedAction {
             action,
             pubkey: key.verifying_key().to_bytes(),
             sig: key.sign(&action.digest()).to_bytes(),
+            pq: None,
         }
     }
-    pub fn to_bytes(&self) -> [u8; ACTION_WIRE_LEN] {
-        let mut b = [0u8; ACTION_WIRE_LEN];
-        b[..ACTION_LEN].copy_from_slice(&self.action.encode());
-        b[ACTION_LEN..ACTION_LEN + 32].copy_from_slice(&self.pubkey);
-        b[ACTION_LEN + 32..ACTION_LEN + 96].copy_from_slice(&self.sig);
-        b[ACTION_WIRE_LEN - 1] = WIRE_VERSION;
-        b
+    /// Rule v2: sign with a hybrid signer (Ed25519 + ML-DSA-44).
+    pub fn sign_v2(action: Action, key: &nimbus_sig::v2::HybridSigner) -> SignedAction {
+        let (pubkey, sig, pq) = sign_hybrid(&action.digest(), key);
+        SignedAction { action, pubkey, sig, pq: Some(pq) }
+    }
+    /// v1: `ACTION_WIRE_LEN` bytes; v2: `ACTION_WIRE_LEN_V2` bytes.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        join_client(&self.action.encode(), &self.pubkey, &self.sig, &self.pq)
     }
     pub fn from_bytes(b: &[u8]) -> Result<SignedAction, OrderError> {
-        if b.len() != ACTION_WIRE_LEN {
-            return Err(OrderError::Length);
-        }
-        if b[ACTION_WIRE_LEN - 1] != WIRE_VERSION {
-            return Err(OrderError::Version);
-        }
+        let (body, pubkey, sig, pq) = split_client(b, ACTION_LEN, ACTION_WIRE_LEN)?;
         Ok(SignedAction {
-            action: Action::decode(&b[..ACTION_LEN])?,
-            pubkey: b[ACTION_LEN..ACTION_LEN + 32].try_into().expect("32"),
-            sig: b[ACTION_LEN + 32..ACTION_LEN + 96].try_into().expect("64"),
+            action: Action::decode(body)?,
+            pubkey,
+            sig,
+            pq,
         })
     }
 }
@@ -701,6 +791,10 @@ pub struct Admission {
     deposit_cap: Option<(u128, u128)>,
     cap_slot: u64,
     deposited: FxHashMap<u32, (u128, u128)>,
+    /// Rule-v2 activation slot (H2): v1 client messages only before it, v2 only at and after it.
+    h2: Option<u64>,
+    /// Registered ML-DSA-44 keys (1,312 B), required for v2 messages.
+    pq_keys: FxHashMap<AccountId, Vec<u8>>,
 }
 
 impl Admission {
@@ -738,6 +832,26 @@ impl Admission {
         self.deposit_cap = Some((base, quote));
     }
 
+    /// Activate rule v2 at slot `h2`: from it on, client messages must be hybrid (no downgrade); before it, v1 only.
+    pub fn set_h2(&mut self, h2: u64) {
+        self.h2 = Some(h2);
+    }
+
+    pub fn h2(&self) -> Option<u64> {
+        self.h2
+    }
+
+    /// Bind an ML-DSA-44 key to an already registered account (operator path; bridge registration of PQ keys is a
+    /// later phase). The key must decode together with the account's Ed25519 key.
+    pub fn register_pq(&mut self, acct: AccountId, pq_key: &[u8]) -> Result<(), OrderError> {
+        let ed = self.keys.get(&acct).ok_or(OrderError::UnknownAccount)?;
+        let mut full = ed.as_bytes().to_vec();
+        full.extend_from_slice(pq_key);
+        nimbus_sig::v2::HybridKey::from_bytes(&full).ok_or(OrderError::WeakKey)?;
+        self.pq_keys.insert(acct, pq_key.to_vec());
+        Ok(())
+    }
+
     /// Refuse messages whose expiry is more than `slots` beyond the admission slot.
     pub fn set_max_life(&mut self, slots: u64) {
         self.max_life = Some(slots);
@@ -751,7 +865,10 @@ impl Admission {
             out.push(x.is_some() as u8);
             out.extend_from_slice(&x.unwrap_or(0).to_be_bytes());
         };
-        opt64(out, self.max_life);
+        // Bit 1 of the max-life flag marks a trailing rule-v2 section; v1-only state encodes exactly as before.
+        let pq_section = self.h2.is_some() || !self.pq_keys.is_empty();
+        out.push(self.max_life.is_some() as u8 | (pq_section as u8) << 1);
+        out.extend_from_slice(&self.max_life.unwrap_or(0).to_be_bytes());
         out.extend_from_slice(&(self.bridge_threshold as u32).to_be_bytes());
         out.extend_from_slice(&(self.bridge.len() as u32).to_be_bytes());
         for k in &self.bridge {
@@ -791,6 +908,16 @@ impl Admission {
             out.extend_from_slice(r);
             out.extend_from_slice(&exp.to_be_bytes());
         }
+        if pq_section {
+            opt64(out, self.h2);
+            let mut pq: Vec<_> = self.pq_keys.iter().collect();
+            pq.sort_unstable_by_key(|(a, _)| **a);
+            out.extend_from_slice(&(pq.len() as u32).to_be_bytes());
+            for (a, k) in pq {
+                out.extend_from_slice(&a.to_be_bytes());
+                out.extend_from_slice(k);
+            }
+        }
     }
 
     /// Inverse of `encode_into`; refuses weak keys, an invalid bridge quorum, maps not strictly ascending, and any
@@ -806,7 +933,15 @@ impl Admission {
                 _ => Err(Truncated),
             }
         };
-        a.max_life = opt64(r)?;
+        let flag = r.u8()?;
+        let life = r.u64()?;
+        a.max_life = match (flag & 1, life) {
+            (0, 0) => None,
+            (1, x) => Some(x),
+            _ => return Err(Truncated),
+        };
+        bad(flag <= 3)?;
+        let pq_section = flag & 2 != 0;
         a.bridge_threshold = r.u32()? as usize;
         let n = r.count(32)?;
         bad(n <= MAX_BRIDGE_SIGNERS)?;
@@ -854,6 +989,22 @@ impl Admission {
             a.references.insert(reference, exp);
             a.reference_expiry.insert((exp, reference));
         }
+        if pq_section {
+            a.h2 = opt64(r)?;
+            let mut last: Option<u32> = None;
+            for _ in 0..r.count(4 + nimbus_sig::v2::PQ_KEY_LEN)? {
+                let acct = r.u32()?;
+                bad(last.is_none_or(|l| acct > l))?;
+                last = Some(acct);
+                let pq: [u8; nimbus_sig::v2::PQ_KEY_LEN] = r.array()?;
+                let ed = a.keys.get(&acct).ok_or(Truncated)?;
+                let mut full = ed.as_bytes().to_vec();
+                full.extend_from_slice(&pq);
+                nimbus_sig::v2::HybridKey::from_bytes(&full).ok_or(Truncated)?;
+                a.pq_keys.insert(acct, pq.to_vec());
+            }
+            bad(a.h2.is_some() || !a.pq_keys.is_empty())?;
+        }
         Ok(a)
     }
 
@@ -878,9 +1029,9 @@ impl Admission {
     /// equal the embedded one) or, for a not-yet-registered account, the embedded key itself (it may be registered
     /// earlier in the same slot; admission decides); for bridge operations, a quorum of distinct bridge keys.
     pub fn items_for(&self, e: &Entry) -> Result<Vec<Item>, OrderError> {
-        let (acct, embedded, msg, sig) = match e {
-            Entry::Order(o) => (o.intent.acct, o.pubkey, o.intent.digest(), o.sig),
-            Entry::Action(a) => (a.action.acct, a.pubkey, a.action.digest(), a.sig),
+        let (acct, embedded, digest, sig, pq) = match e {
+            Entry::Order(o) => (o.intent.acct, o.pubkey, o.intent.digest(), o.sig, &o.pq),
+            Entry::Action(a) => (a.action.acct, a.pubkey, a.action.digest(), a.sig, &a.pq),
             Entry::Bridge(b) => return self.bridge_items(b),
             Entry::Tick => return Err(OrderError::Tick),
         };
@@ -889,6 +1040,8 @@ impl Admission {
             Some(_) => return Err(OrderError::KeyMismatch),
             None => CheckedKey::new(embedded).ok_or(OrderError::WeakKey)?,
         };
+        // v2: the ML-DSA-44 half is checked here (in parallel); the Ed25519 half joins the batch as an Item.
+        let msg = client_check(&digest, &embedded, pq)?;
         Ok(vec![Item { key, msg, sig }])
     }
 
@@ -926,8 +1079,10 @@ impl Admission {
     /// Admit a single signed order at `now_slot` (verifies the signature). On failure nothing changes.
     pub fn admit(&mut self, o: &SignedOrder, now_slot: u64) -> Result<Op, OrderError> {
         let i = &o.intent;
-        let expected = self.check_client(i.acct, &o.pubkey, i.nonce, i.expiry_slot, now_slot)?;
-        if !nimbus_sig::verify(&self.keys[&i.acct], &i.digest(), &o.sig) {
+        let expected =
+            self.check_client(i.acct, &o.pubkey, &o.pq, i.nonce, i.expiry_slot, now_slot)?;
+        let msg = client_check(&i.digest(), &o.pubkey, &o.pq)?;
+        if !nimbus_sig::verify(&self.keys[&i.acct], &msg, &o.sig) {
             return Err(OrderError::BadSignature);
         }
         self.next_nonce.insert(i.acct, expected + 1);
@@ -941,7 +1096,7 @@ impl Admission {
             Entry::Order(o) => {
                 let i = &o.intent;
                 let expected =
-                    self.check_client(i.acct, &o.pubkey, i.nonce, i.expiry_slot, now_slot)?;
+                    self.check_client(i.acct, &o.pubkey, &o.pq, i.nonce, i.expiry_slot, now_slot)?;
                 self.next_nonce.insert(i.acct, expected + 1);
                 Ok(Effect::Market {
                     market: i.market,
@@ -951,7 +1106,7 @@ impl Admission {
             Entry::Action(a) => {
                 let x = &a.action;
                 let expected =
-                    self.check_client(x.acct, &a.pubkey, x.nonce, x.expiry_slot, now_slot)?;
+                    self.check_client(x.acct, &a.pubkey, &a.pq, x.nonce, x.expiry_slot, now_slot)?;
                 self.next_nonce.insert(x.acct, expected + 1);
                 Ok(Effect::Market {
                     market: x.market,
@@ -1045,23 +1200,25 @@ impl Admission {
     /// relaxed to "not already used" and unknown accounts let through (they may be registered earlier in the same
     /// slot). Bridge operations that are expired or whose reference is used are refused.
     pub fn precheck(&self, e: &Entry, now_slot: u64) -> Result<(), OrderError> {
-        let (acct, pk, nonce, expiry) = match e {
+        let (acct, pk, pq, nonce, expiry) = match e {
             Entry::Order(o) => (
                 o.intent.acct,
                 o.pubkey,
+                &o.pq,
                 o.intent.nonce,
                 o.intent.expiry_slot,
             ),
             Entry::Action(a) => (
                 a.action.acct,
                 a.pubkey,
+                &a.pq,
                 a.action.nonce,
                 a.action.expiry_slot,
             ),
             Entry::Bridge(b) => return self.check_bridge(&b.op, now_slot),
             Entry::Tick => return Err(OrderError::Tick),
         };
-        match self.check_client(acct, &pk, nonce, expiry, now_slot) {
+        match self.check_client(acct, &pk, pq, nonce, expiry, now_slot) {
             Err(OrderError::Nonce { expected, got }) if got > expected => Ok(()),
             Err(OrderError::UnknownAccount) => Ok(()),
             r => r.map(|_| ()),
@@ -1073,6 +1230,7 @@ impl Admission {
         &self,
         acct: AccountId,
         pubkey: &[u8; 32],
+        pq: &Option<PqHalf>,
         nonce: u64,
         expiry: u64,
         now_slot: u64,
@@ -1080,6 +1238,15 @@ impl Admission {
         let key = self.keys.get(&acct).ok_or(OrderError::UnknownAccount)?;
         if key.as_bytes() != pubkey {
             return Err(OrderError::KeyMismatch);
+        }
+        let v2_now = self.h2.is_some_and(|h2| now_slot >= h2);
+        if v2_now != pq.is_some() {
+            return Err(OrderError::SigVersion);
+        }
+        if let Some(p) = pq {
+            if self.pq_keys.get(&acct) != Some(&p.key) {
+                return Err(OrderError::PqKeyMismatch);
+            }
         }
         if expiry < now_slot {
             return Err(OrderError::Expired {
@@ -1267,6 +1434,7 @@ mod tests {
             intent: i,
             pubkey: k.verifying_key().to_bytes(),
             sig: k.sign(&hash_tagged(0x02, &[&i.encode()])).to_bytes(),
+            pq: None,
         };
         assert!(!o.signature_valid());
         let act = cancel(0, 5);
@@ -1274,6 +1442,7 @@ mod tests {
             action: act,
             pubkey: k.verifying_key().to_bytes(),
             sig: k.sign(&hash_tagged(ORDER_TAG, &[&act.encode()])).to_bytes(),
+            pq: None,
         };
         let a = admission(&k);
         assert_eq!(
@@ -1299,6 +1468,7 @@ mod tests {
             },
             pubkey: id,
             sig,
+            pq: None,
         };
         assert!(weak
             .verify(&forged.intent.digest(), &Signature::from_bytes(&sig))
@@ -1670,6 +1840,193 @@ mod tests {
                 v.into_iter().next().unwrap().map(|v| a.admit_verified(&v, 10))
             });
             prop_assert!(!matches!(admitted, Ok(Ok(Ok(_)))), "tampered entry admitted (kind {kind}, byte {byte}, bit {bit})");
+        }
+    }
+}
+
+/// Rule v2 (hybrid signatures) at the admission boundary.
+#[cfg(test)]
+mod v2_tests {
+    use super::*;
+    use nimbus_sig::v2::HybridSigner;
+
+    const ED: [u8; 32] = [11; 32];
+    const PQ: [u8; 32] = [12; 32];
+    const H2: u64 = 100;
+
+    fn signer() -> HybridSigner {
+        HybridSigner::from_seeds(ED, PQ)
+    }
+    fn intent(nonce: u64) -> Intent {
+        Intent {
+            market: 3,
+            acct: 7,
+            side: Side::Bid,
+            price: 100,
+            qty: 5,
+            tif: Tif::Gtc,
+            nonce,
+            expiry_slot: 1_000,
+        }
+    }
+    fn cancel(nonce: u64) -> Action {
+        Action {
+            market: 3,
+            acct: 7,
+            nonce,
+            expiry_slot: 1_000,
+            kind: ActionKind::Cancel { order_id: 5 },
+        }
+    }
+    /// Account 7 with the signer's Ed25519 key and ML-DSA-44 key; H2 set.
+    fn admission() -> Admission {
+        let mut a = Admission::new();
+        a.register(7, SigningKey::from_bytes(&ED).verifying_key()).unwrap();
+        a.register_pq(7, &signer().public().pq_bytes()).unwrap();
+        a.set_h2(H2);
+        a
+    }
+    fn verify1(a: &Admission, e: Entry) -> Result<Verified, OrderError> {
+        verify_entries(vec![e], |e| a.items_for(e)).pop().unwrap()
+    }
+
+    #[test]
+    fn v2_order_roundtrips_and_is_admitted_from_h2() {
+        let s = signer();
+        let o = SignedOrder::sign_v2(intent(0), &s);
+        let b = o.to_bytes();
+        assert_eq!(b.len(), WIRE_LEN_V2);
+        assert_eq!(*b.last().unwrap(), WIRE_VERSION_V2);
+        let back = SignedOrder::from_bytes(&b).unwrap();
+        assert_eq!(back, o);
+        assert!(back.signature_valid());
+        let mut a = admission();
+        assert!(a.admit(&back, H2).is_ok());
+        // Batched path too.
+        let mut a = admission();
+        let v = verify1(&a, Entry::Order(o)).unwrap();
+        assert!(a.admit_verified(&v, H2).is_ok());
+    }
+
+    #[test]
+    fn v2_action_roundtrips() {
+        let s = signer();
+        let x = SignedAction::sign_v2(cancel(0), &s);
+        let b = x.to_bytes();
+        assert_eq!(b.len(), ACTION_WIRE_LEN_V2);
+        assert_eq!(SignedAction::from_bytes(&b).unwrap(), x);
+        let mut a = admission();
+        let v = verify1(&a, Entry::Action(x)).unwrap();
+        assert!(a.admit_verified(&v, H2).is_ok());
+    }
+
+    #[test]
+    fn wire_version_and_length_are_strict() {
+        let mut b = SignedOrder::sign_v2(intent(0), &signer()).to_bytes();
+        *b.last_mut().unwrap() = 1; // v2 length with v1 tag
+        assert_eq!(SignedOrder::from_bytes(&b), Err(OrderError::Version));
+        *b.last_mut().unwrap() = 3;
+        assert_eq!(SignedOrder::from_bytes(&b), Err(OrderError::Version));
+        b.pop();
+        assert_eq!(SignedOrder::from_bytes(&b), Err(OrderError::Length));
+        let mut v1 = SignedOrder::sign(intent(0), &SigningKey::from_bytes(&ED)).to_bytes();
+        assert_eq!(v1.len(), WIRE_LEN);
+        *v1.last_mut().unwrap() = 2; // v1 length with v2 tag
+        assert_eq!(SignedOrder::from_bytes(&v1), Err(OrderError::Version));
+    }
+
+    #[test]
+    fn a_bad_pq_half_is_refused() {
+        let o = SignedOrder::sign_v2(intent(0), &signer());
+        let mut b = o.to_bytes();
+        let i = WIRE_LEN - 1 + PQ_LEN - 10; // inside the ML-DSA-44 signature
+        b[i] ^= 1;
+        let bad = SignedOrder::from_bytes(&b).unwrap();
+        assert!(!bad.signature_valid());
+        let mut a = admission();
+        assert_eq!(a.admit(&bad, H2), Err(OrderError::BadSignature));
+        assert_eq!(verify1(&a, Entry::Order(bad)).unwrap_err(), OrderError::BadSignature);
+    }
+
+    #[test]
+    fn a_foreign_pq_key_is_refused() {
+        // Same Ed25519 key (as a quantum forger would have), own ML-DSA-44 key: the Ed key binds, the PQ key does not.
+        let rogue = HybridSigner::from_seeds(ED, [99; 32]);
+        let o = SignedOrder::sign_v2(intent(0), &rogue);
+        assert!(o.signature_valid(), "self-consistent message");
+        let mut a = admission();
+        assert_eq!(a.admit(&o, H2), Err(OrderError::PqKeyMismatch));
+        // No PQ key registered at all.
+        let mut b = Admission::new();
+        b.register(7, SigningKey::from_bytes(&ED).verifying_key()).unwrap();
+        b.set_h2(H2);
+        let o = SignedOrder::sign_v2(intent(0), &signer());
+        assert_eq!(b.admit(&o, H2), Err(OrderError::PqKeyMismatch));
+    }
+
+    #[test]
+    fn versions_follow_the_height_rule() {
+        let v1 = SignedOrder::sign(intent(0), &SigningKey::from_bytes(&ED));
+        let v2 = SignedOrder::sign_v2(intent(0), &signer());
+        let mut a = admission();
+        // Before H2: v1 only.
+        assert_eq!(a.admit(&v2, H2 - 1), Err(OrderError::SigVersion));
+        assert!(a.admit(&v1, H2 - 1).is_ok());
+        // From H2: v2 only (no downgrade).
+        let v1b = SignedOrder::sign(intent(1), &SigningKey::from_bytes(&ED));
+        assert_eq!(a.admit(&v1b, H2), Err(OrderError::SigVersion));
+        assert_eq!(a.precheck(&Entry::Order(v1b), H2), Err(OrderError::SigVersion));
+        assert!(a.admit(&SignedOrder::sign_v2(intent(1), &signer()), H2).is_ok());
+        // Without H2 set, v2 is never accepted.
+        let mut c = Admission::new();
+        c.register(7, SigningKey::from_bytes(&ED).verifying_key()).unwrap();
+        assert_eq!(c.admit(&v2, 1_000), Err(OrderError::SigVersion));
+    }
+
+    #[test]
+    fn register_pq_checks_its_input() {
+        let mut a = Admission::new();
+        let pq = signer().public().pq_bytes();
+        assert_eq!(a.register_pq(7, &pq), Err(OrderError::UnknownAccount));
+        a.register(7, SigningKey::from_bytes(&ED).verifying_key()).unwrap();
+        assert_eq!(a.register_pq(7, &pq[1..]), Err(OrderError::WeakKey));
+        assert!(a.register_pq(7, &pq).is_ok());
+    }
+
+    #[test]
+    fn snapshot_keeps_v1_bytes_and_restores_v2_state() {
+        let enc = |a: &Admission| {
+            let mut v = Vec::new();
+            a.encode_into(&mut v);
+            v
+        };
+        let dec = |b: &[u8]| {
+            let mut r = Reader::new(b);
+            let a = Admission::decode_from(&mut r)?;
+            r.end()?;
+            Ok::<_, Truncated>(a)
+        };
+        // v1-only state: no PQ section, and it round-trips.
+        let mut plain = Admission::new();
+        plain.register(7, SigningKey::from_bytes(&ED).verifying_key()).unwrap();
+        let p = enc(&plain);
+        assert_eq!(enc(&dec(&p).unwrap()), p);
+        // v2 state: restored admission decides identically.
+        let mut a = admission();
+        let snap = enc(&a);
+        assert!(snap.len() > p.len() + nimbus_sig::v2::PQ_KEY_LEN);
+        let mut b = dec(&snap).unwrap();
+        assert_eq!(enc(&b), snap);
+        assert_eq!(b.h2(), Some(H2));
+        let v1 = SignedOrder::sign(intent(0), &SigningKey::from_bytes(&ED));
+        let v2 = SignedOrder::sign_v2(intent(0), &signer());
+        for x in [&mut a, &mut b] {
+            assert_eq!(x.admit(&v1, H2), Err(OrderError::SigVersion));
+            assert!(x.admit(&v2, H2).is_ok());
+        }
+        // Every truncation is refused.
+        for n in 0..snap.len() {
+            assert!(dec(&snap[..n]).is_err());
         }
     }
 }

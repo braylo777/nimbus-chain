@@ -18,6 +18,7 @@ fn main() {
         },
         pubkey: [1; 32],
         sig: [2; 64],
+        pq: None,
     });
     for sync_every in [1usize, 16, 256, 4096] {
         let p = std::env::temp_dir().join(format!("journal-bench-{sync_every}"));

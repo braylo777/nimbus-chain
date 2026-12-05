@@ -9,7 +9,8 @@ use ml_dsa::{EncodedSignature, EncodedVerifyingKey, MlDsa44, Signature as PqSig,
 
 use crate::CheckedKey;
 
-/// Domain tag. Ed25519 signs `DOMAIN ‖ msg`; ML-DSA-44 uses it as its context.
+/// Domain tag. Ed25519 signs `SHA-384(DOMAIN ‖ msg)` (48 bytes, so v2 Ed halves batch with v1 items);
+/// ML-DSA-44 signs `msg` with `DOMAIN` as its context.
 pub const DOMAIN: &[u8] = b"nimbus-sig/v2";
 pub const ED_SIG_LEN: usize = 64;
 pub const PQ_SIG_LEN: usize = 2420;
@@ -35,6 +36,19 @@ impl HybridKey {
         Some(HybridKey { ed, pq: VerifyingKey::decode(&enc) })
     }
 
+    /// Inverse of `to_bytes` (exactly 32 + 1,312 bytes).
+    pub fn from_bytes(b: &[u8]) -> Option<HybridKey> {
+        if b.len() != 32 + PQ_KEY_LEN {
+            return None;
+        }
+        HybridKey::new(b[..32].try_into().ok()?, &b[32..])
+    }
+
+    /// The 1,312-byte ML-DSA-44 key.
+    pub fn pq_bytes(&self) -> Vec<u8> {
+        self.pq.encode().to_vec()
+    }
+
     /// 32-byte Ed25519 key ‖ 1,312-byte ML-DSA-44 key.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = self.ed.as_bytes().to_vec();
@@ -43,8 +57,28 @@ impl HybridKey {
     }
 }
 
-fn ed_msg(msg: &[u8]) -> Vec<u8> {
-    [DOMAIN, msg].concat()
+/// The 48-byte message the Ed25519 half signs: SHA-384(DOMAIN ‖ msg).
+pub fn ed_digest(msg: &[u8]) -> [u8; 48] {
+    use sha2::{Digest, Sha384};
+    let mut h = Sha384::new();
+    h.update(DOMAIN);
+    h.update(msg);
+    h.finalize().into()
+}
+
+fn ed_msg(msg: &[u8]) -> [u8; 48] {
+    ed_digest(msg)
+}
+
+/// The ML-DSA-44 half alone (callers that batch the Ed25519 half as an `Item`).
+pub fn verify_pq_half(key: &HybridKey, msg: &[u8], pq_sig: &[u8]) -> bool {
+    let Ok(enc) = EncodedSignature::<MlDsa44>::try_from(pq_sig) else {
+        return false;
+    };
+    match PqSig::<MlDsa44>::decode(&enc) {
+        Some(s) => key.pq.verify_with_context(msg, DOMAIN, &s),
+        None => false,
+    }
 }
 
 /// Single v2 verification. Ed25519 first (cheap), then ML-DSA-44.
@@ -54,16 +88,7 @@ pub fn verify_v2(key: &HybridKey, msg: &[u8], sig: &[u8]) -> bool {
     }
     let (ed, pq) = sig.split_at(ED_SIG_LEN);
     let ed: [u8; 64] = ed.try_into().expect("len checked");
-    if !crate::verify(&key.ed, &ed_msg(msg), &ed) {
-        return false;
-    }
-    let Ok(enc) = EncodedSignature::<MlDsa44>::try_from(pq) else {
-        return false;
-    };
-    match PqSig::<MlDsa44>::decode(&enc) {
-        Some(s) => key.pq.verify_with_context(msg, DOMAIN, &s),
-        None => false,
-    }
+    crate::verify(&key.ed, &ed_msg(msg), &ed) && verify_pq_half(key, msg, pq)
 }
 
 /// Rule by height: v1 only before `h2`, v2 only at `h2` and after (no downgrade).
