@@ -617,3 +617,108 @@ fn a_snapshot_does_not_survive_a_substituted_journal() {
         let _ = std::fs::remove_dir_all(d);
     }
 }
+
+/// Rule v2: from H2, certificates carry an ML-DSA-44 half per co-signature, and v1 certificates are refused.
+#[test]
+fn hybrid_certificates_from_h2() {
+    let (de, dc) = (dir("engine-v2"), dir("certs-v2"));
+    let g = genesis();
+    let pq_seed = |i: u16| [40 + i as u8; 32];
+    let (mut p, _) = Pipeline::open(&de, cfg(), &g, operator(), None).unwrap();
+    let certs: Vec<SharedCertifier> = (0..4u16)
+        .map(|i| {
+            let mut c = Certifier::open(
+                &dc.join(format!("v{i}")),
+                cfg(),
+                &g,
+                operator().verifying_key(),
+                validator(i),
+                i,
+            )
+            .unwrap();
+            c.set_pq(pq_seed(i), 1);
+            SharedCertifier::new(c)
+        })
+        .collect();
+    p.attach_replicas(
+        certs
+            .iter()
+            .map(|c| Box::new(c.clone()) as Box<dyn Replica>)
+            .collect(),
+        4,
+    )
+    .unwrap();
+    let mut t = Traffic::new(11);
+    let mut withdrawal = None;
+    for slot in 1..=30 {
+        let r = p.process_slot(slot, &t.slot(slot, 30)).unwrap();
+        for (k, rc) in r.receipts.iter().enumerate() {
+            if withdrawal.is_none() && matches!(rc.status, Status::Withdrawn { .. }) {
+                withdrawal = r.proof(k);
+            }
+        }
+    }
+    let proof = withdrawal.expect("the traffic contains a completed withdrawal");
+    let ck = proof.checkpoint;
+    let eds: Vec<_> = (0..4).map(|i| validator(i).verifying_key()).collect();
+    let pqs: Vec<Vec<u8>> = certs
+        .iter()
+        .map(|c| c.0.lock().unwrap().pq_key().unwrap())
+        .collect();
+    let vals = || Validators::new(&eds, 3).unwrap().with_pq(&pqs, 1).unwrap();
+
+    // Certifiers produce a v2 certificate; the bridge pays against it.
+    let (cert, refusals) = certify_with(&certs, &ck, 3);
+    assert!(refusals.is_empty(), "{refusals:?}");
+    let cert = cert.expect("three hybrid co-signatures");
+    assert_eq!(cert.pq.len(), 3);
+    assert_eq!(cert.pq[0].len(), nimbus_sig::v2::PQ_SIG_LEN);
+    assert!(vals().verify(&ck, &cert).is_ok());
+    let mut bridge =
+        Settlement::open_certified(&dc.join("settled.bin"), operator().verifying_key(), vals())
+            .unwrap();
+    assert!(matches!(
+        bridge.pay_certified(&proof, &cert),
+        Ok(Instruction::Pay { .. })
+    ));
+    // Certificate::sign_v2 gives the same bytes (deterministic signing).
+    let signers: Vec<_> = (0..3u16)
+        .map(|i| nimbus_sig::v2::HybridSigner::from_seeds(validator(i).to_bytes(), pq_seed(i)))
+        .collect();
+    let refs: Vec<_> = signers.iter().enumerate().map(|(i, s)| (i as u16, s)).collect();
+    assert_eq!(Certificate::sign_v2(&ck, &refs), cert);
+
+    // No downgrade: a v1 certificate (or a v1 signature from a certifier) is refused from H2.
+    let v1 = Certificate::sign(&ck, &[(0, &validator(0)), (1, &validator(1)), (2, &validator(2))]);
+    assert_eq!(vals().verify(&ck, &v1), Err(CertError::SigVersion));
+    assert!(matches!(certs[0].certify(&ck), Err(CertifyError::SigVersion)));
+    // A missing or damaged ML-DSA-44 half is refused.
+    let mut short = cert.clone();
+    short.pq.pop();
+    assert_eq!(vals().verify(&ck, &short), Err(CertError::SigVersion));
+    let mut bad = cert.clone();
+    bad.pq[1][5] ^= 1;
+    assert_eq!(vals().verify(&ck, &bad), Err(CertError::Signature));
+    // The Ed25519 half alone is not enough: under the wrong ML-DSA-44 key the certificate fails.
+    let mut wrong = pqs.clone();
+    wrong[2] = nimbus_sig::v2::HybridSigner::from_seeds(validator(2).to_bytes(), [99; 32])
+        .public()
+        .pq_bytes();
+    let vw = Validators::new(&eds, 3).unwrap().with_pq(&wrong, 1).unwrap();
+    assert_eq!(vw.verify(&ck, &cert), Err(CertError::Signature));
+    // Before H2 (or with v2 off) a v2 certificate is refused.
+    let later = Validators::new(&eds, 3).unwrap().with_pq(&pqs, ck.slot + 1).unwrap();
+    assert_eq!(later.verify(&ck, &cert), Err(CertError::SigVersion));
+    assert_eq!(
+        Validators::new(&eds, 3).unwrap().verify(&ck, &cert),
+        Err(CertError::SigVersion)
+    );
+    // A bad PQ key set is refused.
+    assert!(matches!(
+        Validators::new(&eds, 3).unwrap().with_pq(&pqs[..3], 1),
+        Err(CertError::BadSet)
+    ));
+    for d in [&de, &dc] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}

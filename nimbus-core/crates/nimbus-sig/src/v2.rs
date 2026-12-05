@@ -28,6 +28,12 @@ pub struct HybridKey {
     pq: VerifyingKey<MlDsa44>,
 }
 
+impl core::fmt::Debug for HybridKey {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("HybridKey").field("ed", &self.ed).finish_non_exhaustive()
+    }
+}
+
 impl HybridKey {
     /// `ed` must pass the v1 key check; `pq` must be 1,312 bytes.
     pub fn new(ed: [u8; 32], pq: &[u8]) -> Option<HybridKey> {

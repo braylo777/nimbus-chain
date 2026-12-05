@@ -81,6 +81,9 @@ pub enum CertError {
     Signature,
     /// The validator set itself is unusable: a weak key, or a quorum with 3·quorum ≤ 2n or above n.
     BadSet,
+    /// Wrong signature version for the checkpoint's slot: v1 before H2, hybrid v2 (one ML-DSA-44 half per
+    /// co-signature) from H2.
+    SigVersion,
 }
 
 /// Validators whose co-signatures certify engine checkpoints.
@@ -88,12 +91,17 @@ pub enum CertError {
 pub struct Validators {
     keys: Vec<CheckedKey>,
     quorum: usize,
+    /// Rule v2: each validator's hybrid key and the activation slot H2.
+    pq: Option<(Vec<nimbus_sig::v2::HybridKey>, u64)>,
 }
 
 /// Co-signatures on a checkpoint's digest: (validator index, signature).
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Rule v2: `pq[k]` is the ML-DSA-44 half of `sigs[k]`, and the Ed25519 half signs `ed_digest(digest)`.
+/// Empty `pq` = v1.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Certificate {
     pub sigs: Vec<(u16, [u8; 64])>,
+    pub pq: Vec<Vec<u8>>,
 }
 
 impl Certificate {
@@ -105,8 +113,26 @@ impl Certificate {
                 .iter()
                 .map(|(i, k)| (*i, k.sign(&d).to_bytes()))
                 .collect(),
+            pq: Vec::new(),
         }
     }
+
+    /// Rule v2: each validator signs with its hybrid signer.
+    pub fn sign_v2(ck: &Checkpoint, signers: &[(u16, &nimbus_sig::v2::HybridSigner)]) -> Certificate {
+        let d = ck.digest();
+        let mut c = Certificate::default();
+        for (i, k) in signers {
+            let (ed, pq) = split_hybrid(k.sign(&d));
+            c.sigs.push((*i, ed));
+            c.pq.push(pq);
+        }
+        c
+    }
+}
+
+fn split_hybrid(mut full: Vec<u8>) -> ([u8; 64], Vec<u8>) {
+    let pq = full.split_off(nimbus_sig::v2::ED_SIG_LEN);
+    (full.try_into().expect("64-byte Ed25519 half"), pq)
 }
 
 impl Validators {
@@ -120,7 +146,30 @@ impl Validators {
             .iter()
             .map(|k| CheckedKey::new(k.to_bytes()).ok_or(CertError::BadSet))
             .collect::<Result<_, _>>()?;
-        Ok(Validators { keys, quorum })
+        Ok(Validators {
+            keys,
+            quorum,
+            pq: None,
+        })
+    }
+
+    /// Rule v2 from slot `h2`: `pq_keys[i]` is validator i's ML-DSA-44 key (1,312 B), paired with its Ed25519 key.
+    pub fn with_pq(mut self, pq_keys: &[Vec<u8>], h2: u64) -> Result<Validators, CertError> {
+        if pq_keys.len() != self.keys.len() {
+            return Err(CertError::BadSet);
+        }
+        let hybrid = self
+            .keys
+            .iter()
+            .zip(pq_keys)
+            .map(|(ed, pq)| {
+                let mut b = ed.as_bytes().to_vec();
+                b.extend_from_slice(pq);
+                nimbus_sig::v2::HybridKey::from_bytes(&b).ok_or(CertError::BadSet)
+            })
+            .collect::<Result<_, _>>()?;
+        self.pq = Some((hybrid, h2));
+        Ok(self)
     }
 
     pub fn quorum(&self) -> usize {
@@ -135,14 +184,25 @@ impl Validators {
                 need: self.quorum,
             });
         }
-        let msg = ck.digest();
+        let d = ck.digest();
+        let v2 = self.pq.as_ref().filter(|(_, h2)| ck.slot >= *h2).map(|(k, _)| k);
+        let msg = match v2 {
+            Some(_) if cert.pq.len() == cert.sigs.len() => nimbus_sig::v2::ed_digest(&d),
+            None if cert.pq.is_empty() => d,
+            _ => return Err(CertError::SigVersion),
+        };
         let mut seen = vec![false; self.keys.len()];
         let mut items = Vec::with_capacity(cert.sigs.len());
-        for (i, sig) in &cert.sigs {
+        for (k, (i, sig)) in cert.sigs.iter().enumerate() {
             let i = *i as usize;
             let key = *self.keys.get(i).ok_or(CertError::UnknownValidator)?;
             if std::mem::replace(&mut seen[i], true) {
                 return Err(CertError::DuplicateSigner);
+            }
+            if let Some(hk) = v2 {
+                if !nimbus_sig::v2::verify_pq_half(&hk[i], &d, &cert.pq[k]) {
+                    return Err(CertError::Signature);
+                }
             }
             items.push(Item {
                 key,
@@ -394,6 +454,8 @@ pub enum CertifyError {
         slot: u64,
         floor: u64,
     },
+    /// From H2 this certifier signs only hybrid (`certify_hybrid`); `certify` would give a v1 signature.
+    SigVersion,
 }
 
 impl From<std::io::Error> for CertifyError {
@@ -432,6 +494,8 @@ pub struct Certifier {
     last_snapshot: u64,
     resumed_from: Option<u64>,
     writer: Option<SnapshotWriter>,
+    /// Rule v2: hybrid signer (same Ed25519 key) and activation slot H2.
+    pq: Option<(nimbus_sig::v2::HybridSigner, u64)>,
 }
 
 use nimbus_pipeline::{durable_write, seal, SnapshotWriter};
@@ -551,6 +615,7 @@ impl Certifier {
             last_snapshot: resumed_from.unwrap_or(0),
             resumed_from,
             writer: None,
+            pq: None,
         };
         c.prune().map_err(|e| e.to_string())?;
         Ok(c)
@@ -663,6 +728,28 @@ impl Certifier {
 
     /// Co-sign `ck` if the operator signed it and it equals this certifier's own re-derivation of that slot.
     pub fn certify(&mut self, ck: &Checkpoint) -> Result<(u16, [u8; 64]), CertifyError> {
+        if self.pq.as_ref().is_some_and(|(_, h2)| ck.slot >= *h2) {
+            return Err(CertifyError::SigVersion);
+        }
+        self.certify_hybrid(ck).map(|(i, s, _)| (i, s))
+    }
+
+    /// Rule v2 from slot `h2`: sign with the ML-DSA-44 key from `pq_seed`, paired with this certifier's Ed25519 key.
+    pub fn set_pq(&mut self, pq_seed: [u8; 32], h2: u64) {
+        let signer = nimbus_sig::v2::HybridSigner::from_seeds(self.key.to_bytes(), pq_seed);
+        self.pq = Some((signer, h2));
+    }
+
+    /// This certifier's ML-DSA-44 public key, if rule v2 is set.
+    pub fn pq_key(&self) -> Option<Vec<u8>> {
+        self.pq.as_ref().map(|(s, _)| s.public().pq_bytes())
+    }
+
+    /// As `certify`; from H2 the result carries the ML-DSA-44 half and the Ed25519 half signs `ed_digest`.
+    pub fn certify_hybrid(
+        &mut self,
+        ck: &Checkpoint,
+    ) -> Result<(u16, [u8; 64], Option<Vec<u8>>), CertifyError> {
         if !ck.verify(&self.operator) {
             return Err(CertifyError::NotOperatorSigned);
         }
@@ -694,7 +781,13 @@ impl Certifier {
                 self.on_disk += 1;
             }
         }
-        Ok((self.index, self.key.sign(&d).to_bytes()))
+        match self.pq.as_ref().filter(|(_, h2)| ck.slot >= *h2) {
+            Some((signer, _)) => {
+                let (ed, pq) = split_hybrid(signer.sign(&d));
+                Ok((self.index, ed, Some(pq)))
+            }
+            None => Ok((self.index, self.key.sign(&d).to_bytes(), None)),
+        }
     }
 
     fn apply(
@@ -750,6 +843,12 @@ impl SharedCertifier {
     pub fn certify(&self, ck: &Checkpoint) -> Result<(u16, [u8; 64]), CertifyError> {
         self.0.lock().expect("certifier lock").certify(ck)
     }
+    pub fn certify_hybrid(
+        &self,
+        ck: &Checkpoint,
+    ) -> Result<(u16, [u8; 64], Option<Vec<u8>>), CertifyError> {
+        self.0.lock().expect("certifier lock").certify_hybrid(ck)
+    }
 }
 
 impl nimbus_pipeline::Replica for SharedCertifier {
@@ -771,19 +870,25 @@ pub fn certify_with(
     ck: &Checkpoint,
     quorum: usize,
 ) -> (Option<Certificate>, Vec<CertifyError>) {
-    let mut sigs = Vec::new();
+    // A certificate is all v1 or all v2; a certifier whose version differs from the first signer's is skipped.
+    let mut cert = Certificate::default();
+    let mut v2: Option<bool> = None;
     let mut refusals = Vec::new();
     for c in certifiers {
-        if sigs.len() == quorum {
+        if cert.sigs.len() == quorum {
             break;
         }
-        match c.certify(ck) {
-            Ok(s) => sigs.push(s),
+        match c.certify_hybrid(ck) {
+            Ok((i, s, pq)) => {
+                if *v2.get_or_insert(pq.is_some()) != pq.is_some() {
+                    refusals.push(CertifyError::SigVersion);
+                    continue;
+                }
+                cert.sigs.push((i, s));
+                cert.pq.extend(pq);
+            }
             Err(e) => refusals.push(e),
         }
     }
-    (
-        (sigs.len() == quorum).then_some(Certificate { sigs }),
-        refusals,
-    )
+    ((cert.sigs.len() == quorum).then_some(cert), refusals)
 }

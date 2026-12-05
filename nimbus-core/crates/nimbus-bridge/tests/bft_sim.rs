@@ -201,6 +201,7 @@ fn simulate(
         if good.len() >= Q {
             let cert = Certificate {
                 sigs: good[..Q].to_vec(),
+                pq: vec![],
             };
             assert!(vals.verify(ck, &cert).is_ok());
             let e = certified.entry(ck.slot).or_default();
@@ -222,6 +223,7 @@ fn single_ok(ck: &Checkpoint, i: u16, sig: &[u8; 64]) -> bool {
         ck,
         &Certificate {
             sigs: vec![(0, *sig)],
+            pq: vec![],
         },
     )
     .is_ok()
@@ -302,7 +304,7 @@ fn two_silent_validators_stall_but_stay_safe() {
     for ck in &genuine {
         let sigs: Vec<_> = certs.iter_mut().map(|c| c.certify(ck).unwrap()).collect();
         assert_eq!(
-            vals.verify(ck, &Certificate { sigs }),
+            vals.verify(ck, &Certificate { sigs, pq: vec![] }),
             Err(CertError::Quorum { have: 2, need: 3 })
         );
     }
@@ -331,6 +333,6 @@ fn three_colluding_validators_could_certify_a_fabrication() {
     let sigs = (0..3u16)
         .map(|i| (i, validator(i).sign(&d).to_bytes()))
         .collect();
-    assert!(vals.verify(&f, &Certificate { sigs }).is_ok());
+    assert!(vals.verify(&f, &Certificate { sigs, pq: vec![] }).is_ok());
     let _ = std::fs::remove_dir_all(&de);
 }
