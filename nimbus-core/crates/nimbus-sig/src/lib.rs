@@ -16,6 +16,8 @@
 //!   sleeping, so dispatching a handful of signatures costs no thread wake-up. Results are those of `verify_all`.
 #![forbid(unsafe_code)]
 
+pub mod v2;
+
 use curve25519_dalek::edwards::CompressedEdwardsY;
 use ed25519_zebra::{batch, Signature, VerificationKey, VerificationKeyBytes};
 use rayon::prelude::*;
