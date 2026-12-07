@@ -4,6 +4,9 @@
 //! an attestation only if ≥ k distinct known feed keys signed it, it is fresh (`now − time_ms ≤ max_age_ms`, and
 //! not from the future beyond `max_skew_ms`), and its slot does not go backwards (`FeedTracker`).
 //! Wire: body (28) ‖ count (1) ‖ count × (signer index u16 ‖ signature 64).
+//! Rule v2 (hybrid Ed25519 + ML-DSA-44, from slot H2): body ‖ (count | 0x80) ‖ count × (index ‖ Ed25519 signature 64
+//! ‖ ML-DSA-44 signature 2,420); the Ed25519 half signs `nimbus_sig::v2::ed_digest(digest)`. v1 bytes are unchanged;
+//! a v1-only decoder refuses v2 bytes (`TooManySigners`).
 #![forbid(unsafe_code)]
 
 use ed25519_dalek::{Signer, SigningKey, VerifyingKey};
@@ -13,6 +16,9 @@ use nimbus_sig::{CheckedKey, Item};
 pub const FEED_TAG: u8 = 0x0A;
 pub const BODY_LEN: usize = 28;
 pub const MAX_SIGNERS: usize = 64;
+/// Count-byte flag marking a v2 (hybrid) attestation.
+pub const V2_FLAG: u8 = 0x80;
+const V2_REC: usize = 2 + 64 + nimbus_sig::v2::PQ_SIG_LEN;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Observation {
@@ -26,6 +32,8 @@ pub struct Observation {
 pub struct Attestation {
     pub obs: Observation,
     pub sigs: Vec<(u16, [u8; 64])>,
+    /// Rule v2: `pq[k]` is the ML-DSA-44 half of `sigs[k]`. Empty = v1.
+    pub pq: Vec<Vec<u8>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +70,8 @@ pub enum FeedError {
     /// A small-order feed key: anyone can produce signatures that verify under it.
     WeakKey(u16),
     Threshold,
+    /// Wrong signature version for the observation's slot: v1 before H2, v2 from H2 (no downgrade).
+    SigVersion,
 }
 
 impl Observation {
@@ -88,15 +98,41 @@ impl Attestation {
                 .iter()
                 .map(|&i| (i as u16, keys[i].sign(&d).to_bytes()))
                 .collect(),
+            pq: Vec::new(),
         }
     }
 
+    /// Rule v2: sign with the hybrid feed signers at `indices`.
+    pub fn sign_v2(
+        obs: Observation,
+        keys: &[nimbus_sig::v2::HybridSigner],
+        indices: &[usize],
+    ) -> Attestation {
+        let d = obs.digest();
+        let mut a = Attestation {
+            obs,
+            sigs: Vec::new(),
+            pq: Vec::new(),
+        };
+        for &i in indices {
+            let mut full = keys[i].sign(&d);
+            let pq = full.split_off(nimbus_sig::v2::ED_SIG_LEN);
+            a.sigs.push((i as u16, full.try_into().expect("64")));
+            a.pq.push(pq);
+        }
+        a
+    }
+
     pub fn to_bytes(&self) -> Vec<u8> {
+        let v2 = !self.pq.is_empty();
         let mut v = self.obs.encode().to_vec();
-        v.push(self.sigs.len() as u8);
-        for (i, s) in &self.sigs {
+        v.push(self.sigs.len() as u8 | if v2 { V2_FLAG } else { 0 });
+        for (k, (i, s)) in self.sigs.iter().enumerate() {
             v.extend_from_slice(&i.to_be_bytes());
             v.extend_from_slice(s);
+            if v2 {
+                v.extend_from_slice(&self.pq[k]);
+            }
         }
         v
     }
@@ -106,11 +142,13 @@ impl Attestation {
         if b.len() < BODY_LEN + 1 {
             return Err(FeedError::Length);
         }
-        let n = b[BODY_LEN] as usize;
+        let v2 = b[BODY_LEN] & V2_FLAG != 0;
+        let n = (b[BODY_LEN] & !V2_FLAG) as usize;
         if n > MAX_SIGNERS {
             return Err(FeedError::TooManySigners);
         }
-        if b.len() != BODY_LEN + 1 + n * 66 {
+        let rec = if v2 { V2_REC } else { 66 };
+        if b.len() != BODY_LEN + 1 + n * rec {
             return Err(FeedError::Length);
         }
         let u32_at = |i: usize| u32::from_be_bytes(b[i..i + 4].try_into().expect("4"));
@@ -124,16 +162,25 @@ impl Attestation {
         if obs.price == 0 {
             return Err(FeedError::ZeroPrice);
         }
-        let sigs = (0..n)
-            .map(|k| {
-                let o = BODY_LEN + 1 + k * 66;
-                (
-                    u16::from_be_bytes([b[o], b[o + 1]]),
-                    b[o + 2..o + 66].try_into().expect("64"),
-                )
-            })
-            .collect();
-        Ok(Attestation { obs, sigs })
+        let mut a = Attestation {
+            obs,
+            sigs: Vec::with_capacity(n),
+            pq: Vec::new(),
+        };
+        for k in 0..n {
+            let o = BODY_LEN + 1 + k * rec;
+            a.sigs.push((
+                u16::from_be_bytes([b[o], b[o + 1]]),
+                b[o + 2..o + 66].try_into().expect("64"),
+            ));
+            if v2 {
+                a.pq.push(b[o + 66..o + rec].to_vec());
+            }
+        }
+        if v2 && n == 0 {
+            return Err(FeedError::Length);
+        }
+        Ok(a)
     }
 }
 
@@ -145,6 +192,8 @@ pub struct FeedSet {
     pub threshold: usize,
     pub max_age_ms: u64,
     pub max_skew_ms: u64,
+    /// Rule v2: each feed key's hybrid key and the activation slot H2.
+    pq: Option<(Vec<nimbus_sig::v2::HybridKey>, u64)>,
 }
 
 impl FeedSet {
@@ -171,7 +220,28 @@ impl FeedSet {
             threshold,
             max_age_ms,
             max_skew_ms,
+            pq: None,
         })
+    }
+
+    /// Rule v2 from observation slot `h2`: `pq_keys[i]` is feed key i's ML-DSA-44 key (1,312 B).
+    pub fn with_pq(mut self, pq_keys: &[Vec<u8>], h2: u64) -> Result<FeedSet, FeedError> {
+        if pq_keys.len() != self.keys.len() {
+            return Err(FeedError::Threshold);
+        }
+        let hybrid = self
+            .keys
+            .iter()
+            .zip(pq_keys)
+            .enumerate()
+            .map(|(i, (ed, pq))| {
+                let mut b = ed.as_bytes().to_vec();
+                b.extend_from_slice(pq);
+                nimbus_sig::v2::HybridKey::from_bytes(&b).ok_or(FeedError::WeakKey(i as u16))
+            })
+            .collect::<Result<_, _>>()?;
+        self.pq = Some((hybrid, h2));
+        Ok(self)
     }
 
     pub fn verify(&self, a: &Attestation, now_ms: u64) -> Result<(), FeedError> {
@@ -196,10 +266,16 @@ impl FeedSet {
                 need: self.threshold,
             });
         }
-        let mut seen = vec![false; self.keys.len()];
         let d = a.obs.digest();
+        let v2 = self.pq.as_ref().filter(|(_, h2)| a.obs.slot >= *h2).map(|(k, _)| k);
+        let msg = match v2 {
+            Some(_) if a.pq.len() == a.sigs.len() => nimbus_sig::v2::ed_digest(&d),
+            None if a.pq.is_empty() => d,
+            _ => return Err(FeedError::SigVersion),
+        };
+        let mut seen = vec![false; self.keys.len()];
         let mut items = Vec::with_capacity(a.sigs.len());
-        for (i, s) in &a.sigs {
+        for (n, (i, s)) in a.sigs.iter().enumerate() {
             let k = self
                 .keys
                 .get(*i as usize)
@@ -207,9 +283,14 @@ impl FeedSet {
             if std::mem::replace(&mut seen[*i as usize], true) {
                 return Err(FeedError::DuplicateSigner(*i));
             }
+            if let Some(hk) = v2 {
+                if !nimbus_sig::v2::verify_pq_half(&hk[*i as usize], &d, &a.pq[n]) {
+                    return Err(FeedError::BadSignature);
+                }
+            }
             items.push(Item {
                 key: *k,
-                msg: d,
+                msg,
                 sig: *s,
             });
         }
@@ -393,6 +474,7 @@ mod tests {
             sigs: (0..3)
                 .map(|i| (i as u16, k[i].sign(&wrong).to_bytes()))
                 .collect(),
+            pq: vec![],
         };
         assert_eq!(set.verify(&a, 1_000), Err(FeedError::BadSignature));
     }
@@ -411,6 +493,93 @@ mod tests {
             let ok = Attestation::from_bytes(&w).map(|a| set.verify(&a, 1_100).is_ok()).unwrap_or(false);
             // Flipping the time or slot can still yield a structurally valid observation, but the signatures then fail.
             prop_assert!(!ok, "tampered attestation accepted (byte {byte}, bit {bit})");
+        }
+    }
+
+    /// Rule v2: hybrid attestations from H2.
+    mod v2 {
+        use super::*;
+        use nimbus_sig::v2::HybridSigner;
+
+        const H2: u64 = 10;
+
+        fn setup_v2() -> (Vec<HybridSigner>, FeedSet) {
+            let (k, set) = setup();
+            let hs: Vec<HybridSigner> = k
+                .iter()
+                .enumerate()
+                .map(|(i, k)| HybridSigner::from_seeds(k.to_bytes(), [50 + i as u8; 32]))
+                .collect();
+            let pqs: Vec<Vec<u8>> = hs.iter().map(|h| h.public().pq_bytes()).collect();
+            (hs, set.with_pq(&pqs, H2).unwrap())
+        }
+
+        #[test]
+        fn v2_roundtrips_and_verifies_from_h2() {
+            let (hs, set) = setup_v2();
+            let a = Attestation::sign_v2(obs(H2, 1_000), &hs, &[0, 2, 4]);
+            let b = a.to_bytes();
+            assert_eq!(b.len(), BODY_LEN + 1 + 3 * V2_REC);
+            assert_eq!(b[BODY_LEN], 3 | V2_FLAG);
+            assert_eq!(Attestation::from_bytes(&b).unwrap(), a);
+            assert!(set.verify(&a, 1_000).is_ok());
+            let mut tr = FeedTracker::default();
+            assert!(tr.accept(&set, &a, a.obs.market, 1_000).is_ok());
+        }
+
+        #[test]
+        fn versions_follow_the_slot_rule() {
+            let (k, plain) = setup();
+            let (hs, set) = setup_v2();
+            // From H2: v1 refused (no downgrade).
+            let v1 = Attestation::sign(obs(H2, 1_000), &k, &[0, 1, 2]);
+            assert_eq!(set.verify(&v1, 1_000), Err(FeedError::SigVersion));
+            // Before H2: v1 only.
+            assert!(set.verify(&Attestation::sign(obs(H2 - 1, 1_000), &k, &[0, 1, 2]), 1_000).is_ok());
+            let early = Attestation::sign_v2(obs(H2 - 1, 1_000), &hs, &[0, 1, 2]);
+            assert_eq!(set.verify(&early, 1_000), Err(FeedError::SigVersion));
+            // v2 off: v2 refused.
+            let a = Attestation::sign_v2(obs(H2, 1_000), &hs, &[0, 1, 2]);
+            assert_eq!(plain.verify(&a, 1_000), Err(FeedError::SigVersion));
+        }
+
+        #[test]
+        fn bad_or_missing_pq_halves_are_refused() {
+            let (hs, set) = setup_v2();
+            let a = Attestation::sign_v2(obs(H2, 1_000), &hs, &[0, 1, 2]);
+            let mut bad = a.clone();
+            bad.pq[1][9] ^= 1;
+            assert_eq!(set.verify(&bad, 1_000), Err(FeedError::BadSignature));
+            let mut short = a.clone();
+            short.pq.pop();
+            assert_eq!(set.verify(&short, 1_000), Err(FeedError::SigVersion));
+            // Same Ed25519 key, foreign ML-DSA-44 key.
+            let rogue: Vec<HybridSigner> = setup()
+                .0
+                .iter()
+                .map(|k| HybridSigner::from_seeds(k.to_bytes(), [99; 32]))
+                .collect();
+            let r = Attestation::sign_v2(obs(H2, 1_000), &rogue, &[0, 1, 2]);
+            assert_eq!(set.verify(&r, 1_000), Err(FeedError::BadSignature));
+        }
+
+        #[test]
+        fn v2_wire_is_strict() {
+            let (hs, _) = setup_v2();
+            let mut b = Attestation::sign_v2(obs(H2, 1_000), &hs, &[0, 1, 2]).to_bytes();
+            b.pop();
+            assert_eq!(Attestation::from_bytes(&b), Err(FeedError::Length));
+            let mut empty = obs(H2, 1_000).encode().to_vec();
+            empty.push(V2_FLAG);
+            assert_eq!(Attestation::from_bytes(&empty), Err(FeedError::Length));
+            let mut many = obs(H2, 1_000).encode().to_vec();
+            many.push(V2_FLAG | 65);
+            assert_eq!(Attestation::from_bytes(&many), Err(FeedError::TooManySigners));
+            // The v1 wire of a v1 attestation is unchanged.
+            let (k, _) = setup();
+            let v1 = Attestation::sign(obs(H2, 1_000), &k, &[0, 1, 2]).to_bytes();
+            assert_eq!(v1.len(), BODY_LEN + 1 + 3 * 66);
+            assert_eq!(v1[BODY_LEN], 3);
         }
     }
 }
