@@ -6,9 +6,9 @@
 ![crates](https://img.shields.io/badge/crates-12-334155)
 
 **A dual-path BFT chain for certified operations tapes, with verifiable commitment to autonomous-agent state.**
-*Agent-speed SI blockchain.*
+*The intelligent ledger.*
 
-**Live demo:** [nimbus.braylo.si](https://nimbus.braylo.si) — finality proofs from a replayed tape (order → match → receipt → checkpoint → proof), verified by the light client in WebAssembly in your browser.
+**Paper:** [nimbus.braylo.si](https://nimbus.braylo.si) — finality proofs from a replayed tape (order → match → receipt → checkpoint → proof), verified by the light client in WebAssembly in your browser.
 
 <!-- metrics:begin -->
 | Metric | Value |
