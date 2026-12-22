@@ -1,0 +1,1 @@
+{"locks": ["nimbus-core/Cargo.lock", "nimbus-local-chain/package-lock.json"], "dev_packages": false, "accepted": [], "live": [], "up": [["https://nimbus.braylo.si/", 200]]}
