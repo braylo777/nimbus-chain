@@ -303,7 +303,7 @@ dependencies = [
 
 [[package]]
 name = "nimbus-hash"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "rayon",
  "sha2",
@@ -311,7 +311,7 @@ dependencies = [
 
 [[package]]
 name = "nimbus-journal"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "nimbus-hash",
  "nimbus-match",
@@ -320,7 +320,7 @@ dependencies = [
 
 [[package]]
 name = "nimbus-lightclient"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "ed25519-dalek",
  "nimbus-hash",
@@ -330,7 +330,7 @@ dependencies = [
 
 [[package]]
 name = "nimbus-match"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "nimbus-hash",
  "rand",
@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "nimbus-order"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "ed25519-dalek",
  "nimbus-hash",
@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "nimbus-sig"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "curve25519-dalek",
  "ed25519-dalek",
