@@ -70,3 +70,30 @@ fn verify_bytes_reports_encoding_errors() {
     assert_eq!(verify_bytes(&vs, &[]).err(), Some(Error::Encoding));
     assert_eq!(verify_bytes(&vs, &[0xff; 300]).err(), Some(Error::Encoding));
 }
+
+/// An empty set has quorum 0, so it would accept a proof that carries no signature.
+#[test]
+fn an_empty_validator_set_is_refused() {
+    let accepted = ValidatorSet::new(&[]).map(|vs| {
+        let unsigned = testkit::build(&[b"x".to_vec()], 0, 1, &[], &[]);
+        vs.verify(&unsigned).is_ok()
+    });
+    assert!(accepted.is_err(), "unsigned proof accepted: {accepted:?}");
+}
+
+/// `verify` counts distinct indices, so one key at five indices would meet the quorum of 4 alone.
+#[test]
+fn a_repeated_validator_key_is_refused() {
+    let keys: Vec<SigningKey> = (1..=5).map(|i| SigningKey::from_bytes(&[i; 32])).collect();
+    let vks: Vec<_> = keys.iter().map(|k| k.verifying_key()).collect();
+    let one = vec![keys[0].clone(); 5];
+    let accepted = ValidatorSet::new(&[vks[0]; 5]).map(|vs| {
+        let p = testkit::build(&[b"x".to_vec()], 0, 1, &one, &[0, 1, 2, 3]);
+        vs.verify(&p).is_ok()
+    });
+    assert!(accepted.is_err(), "one signer met quorum: {accepted:?}");
+    let mut not_adjacent = vks.clone();
+    not_adjacent[4] = vks[0];
+    assert!(ValidatorSet::new(&not_adjacent).is_err());
+    assert!(ValidatorSet::new(&vks).is_ok(), "distinct keys still pass");
+}

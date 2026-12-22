@@ -11,6 +11,7 @@ export const ERRORS = {
   "-9": "weak validator key",
   "-10": "no validator set loaded",
   "-11": "validator set length",
+  "-12": "repeated validator key",
 };
 
 export function hexToBytes(h) {
