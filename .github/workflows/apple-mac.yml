@@ -1,0 +1,56 @@
+# Daily run of the Mac tests on an Apple chip. ci.yml tests every change on an Intel Mac, because GitHub
+# often has no Apple-chip Mac free. This run holds up no merge. A failed test opens 1 issue.
+name: apple-mac
+on:
+  schedule:
+    - cron: "11 9 * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: apple-mac
+  cancel-in-progress: false
+jobs:
+  test:
+    name: test (Apple chip)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write # open 1 issue
+    env:
+      CARGO_TERM_COLOR: always
+    defaults:
+      run:
+        working-directory: nimbus-core
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: nimbus-core
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --release --all-targets -- -D warnings
+      - name: build_and_test.sh (build, tests, benchmarks, fmt, clippy)
+        env:
+          REPL_SLOTS: "200"
+          TCP_SLOTS: "200"
+          PIPELINE_SLOTS: "40"
+        run: ./build_and_test.sh
+      - name: test count (G4)
+        run: python3 ../scripts/count_tests.py --min 300
+      - if: failure()
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n=$(gh issue list --repo "$REPO" --state open --search '"apple-mac failed" in:title' --json number --jq length)
+          if [ "$n" = "0" ]; then gh issue create --repo "$REPO" --title "apple-mac failed" --body "Log: $RUN"; fi
