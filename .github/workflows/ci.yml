@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-26-intel]
+        os: [ubuntu-latest, macos-26-intel] # Apple chip: apple-mac.yml, daily
     defaults:
       run:
         working-directory: nimbus-core
