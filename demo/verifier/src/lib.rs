@@ -27,6 +27,8 @@ pub fn code(e: &Error) -> i64 {
         Error::Quorum { .. } => -7,
         Error::Signature => -8,
         Error::WeakKey => -9,
+        Error::EmptySet => BAD_SET_LEN,
+        Error::DuplicateKey => -12,
     }
 }
 /// No validator set loaded.
@@ -133,6 +135,7 @@ mod tests {
         }
         assert_eq!(verify_proof(&[]), NO_SET);
         assert_eq!(load_validators(&set[..31]), BAD_SET_LEN);
+        assert_eq!(load_validators(&set[..32].repeat(4)), -12);
         assert_eq!(load_validators(&set), 4);
         let ops = vec![b"a".to_vec(), b"b".to_vec(), b"c".to_vec()];
         let p = testkit::build(&ops, 1, 77, &keys, &[0, 1, 2, 3]).encode();

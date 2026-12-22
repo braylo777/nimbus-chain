@@ -9,6 +9,7 @@
 use ed25519_dalek::VerifyingKey;
 use nimbus_hash::{domain, hash_tagged, leaf_hash, verify_audit_path, Hash, BATCH};
 use nimbus_sig::{CheckedKey, Item};
+use std::collections::HashSet;
 
 pub const HEADER_LEN: usize = 154;
 
@@ -180,6 +181,10 @@ pub enum Error {
     Signature,
     /// A small-order validator key: anyone can produce signatures that verify under it.
     WeakKey,
+    /// A validator set with no keys: its quorum is 0, so a proof with no signatures would pass.
+    EmptySet,
+    /// A validator key listed more than once: one signer would count as several.
+    DuplicateKey,
 }
 
 /// The validator set a light client trusts (from genesis or a verified epoch change).
@@ -189,13 +194,21 @@ pub struct ValidatorSet {
 }
 
 impl ValidatorSet {
+    /// Refuses an empty set, a weak key and a repeated key, so a quorum is always ⌈0.8n⌉ ≥ 1 distinct signers.
     pub fn new(keys: &[VerifyingKey]) -> Result<ValidatorSet, Error> {
-        Ok(ValidatorSet {
-            keys: keys
-                .iter()
-                .map(|k| CheckedKey::new(k.to_bytes()).ok_or(Error::WeakKey))
-                .collect::<Result<_, _>>()?,
-        })
+        if keys.is_empty() {
+            return Err(Error::EmptySet);
+        }
+        let keys = keys
+            .iter()
+            .map(|k| CheckedKey::new(k.to_bytes()).ok_or(Error::WeakKey))
+            .collect::<Result<Vec<_>, _>>()?;
+        // `CheckedKey`s are canonically encoded, so equal keys have equal bytes.
+        let mut seen = HashSet::with_capacity(keys.len());
+        if !keys.iter().all(|k| seen.insert(*k)) {
+            return Err(Error::DuplicateKey);
+        }
+        Ok(ValidatorSet { keys })
     }
 
     pub fn quorum(&self) -> usize {
