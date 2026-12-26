@@ -308,6 +308,68 @@ pub fn verify_audit_path(
     sn == 0 && &r == root
 }
 
+/// Big-endian reader for the fixed-layout encodings hashed under the domain registry; every read is bounds-checked
+/// and `end` requires the input to be consumed exactly, so a parser built on it never panics and accepts one
+/// encoding per value.
+pub struct Reader<'a> {
+    buf: &'a [u8],
+}
+
+/// The input ended early or had bytes left over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Truncated;
+
+impl<'a> Reader<'a> {
+    pub fn new(buf: &'a [u8]) -> Self {
+        Reader { buf }
+    }
+    pub fn take(&mut self, n: usize) -> Result<&'a [u8], Truncated> {
+        if self.buf.len() < n {
+            return Err(Truncated);
+        }
+        let (a, b) = self.buf.split_at(n);
+        self.buf = b;
+        Ok(a)
+    }
+    pub fn array<const N: usize>(&mut self) -> Result<[u8; N], Truncated> {
+        Ok(self.take(N)?.try_into().expect("length checked"))
+    }
+    pub fn u8(&mut self) -> Result<u8, Truncated> {
+        Ok(self.array::<1>()?[0])
+    }
+    pub fn u16(&mut self) -> Result<u16, Truncated> {
+        Ok(u16::from_be_bytes(self.array()?))
+    }
+    pub fn u32(&mut self) -> Result<u32, Truncated> {
+        Ok(u32::from_be_bytes(self.array()?))
+    }
+    pub fn u64(&mut self) -> Result<u64, Truncated> {
+        Ok(u64::from_be_bytes(self.array()?))
+    }
+    pub fn u128(&mut self) -> Result<u128, Truncated> {
+        Ok(u128::from_be_bytes(self.array()?))
+    }
+    /// A u32 element count, refused if the remaining input cannot hold `count × min_len` bytes (so a forged count
+    /// cannot force a large allocation).
+    pub fn count(&mut self, min_len: usize) -> Result<usize, Truncated> {
+        let n = self.u32()? as usize;
+        if n.saturating_mul(min_len) > self.buf.len() {
+            return Err(Truncated);
+        }
+        Ok(n)
+    }
+    pub fn remaining(&self) -> usize {
+        self.buf.len()
+    }
+    pub fn end(&self) -> Result<(), Truncated> {
+        if self.buf.is_empty() {
+            Ok(())
+        } else {
+            Err(Truncated)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -398,68 +460,6 @@ mod tests {
                 prop_assert!(!verify_audit_path(BATCH, &leaves[i], ((i + 1) % m) as u64, m as u64, &path, &root)
                     || leaves[i] == leaves[(i + 1) % m]);
             }
-        }
-    }
-}
-
-/// Big-endian reader for the fixed-layout encodings hashed under the domain registry; every read is bounds-checked
-/// and `end` requires the input to be consumed exactly, so a parser built on it never panics and accepts one
-/// encoding per value.
-pub struct Reader<'a> {
-    buf: &'a [u8],
-}
-
-/// The input ended early or had bytes left over.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Truncated;
-
-impl<'a> Reader<'a> {
-    pub fn new(buf: &'a [u8]) -> Self {
-        Reader { buf }
-    }
-    pub fn take(&mut self, n: usize) -> Result<&'a [u8], Truncated> {
-        if self.buf.len() < n {
-            return Err(Truncated);
-        }
-        let (a, b) = self.buf.split_at(n);
-        self.buf = b;
-        Ok(a)
-    }
-    pub fn array<const N: usize>(&mut self) -> Result<[u8; N], Truncated> {
-        Ok(self.take(N)?.try_into().expect("length checked"))
-    }
-    pub fn u8(&mut self) -> Result<u8, Truncated> {
-        Ok(self.array::<1>()?[0])
-    }
-    pub fn u16(&mut self) -> Result<u16, Truncated> {
-        Ok(u16::from_be_bytes(self.array()?))
-    }
-    pub fn u32(&mut self) -> Result<u32, Truncated> {
-        Ok(u32::from_be_bytes(self.array()?))
-    }
-    pub fn u64(&mut self) -> Result<u64, Truncated> {
-        Ok(u64::from_be_bytes(self.array()?))
-    }
-    pub fn u128(&mut self) -> Result<u128, Truncated> {
-        Ok(u128::from_be_bytes(self.array()?))
-    }
-    /// A u32 element count, refused if the remaining input cannot hold `count × min_len` bytes (so a forged count
-    /// cannot force a large allocation).
-    pub fn count(&mut self, min_len: usize) -> Result<usize, Truncated> {
-        let n = self.u32()? as usize;
-        if n.saturating_mul(min_len) > self.buf.len() {
-            return Err(Truncated);
-        }
-        Ok(n)
-    }
-    pub fn remaining(&self) -> usize {
-        self.buf.len()
-    }
-    pub fn end(&self) -> Result<(), Truncated> {
-        if self.buf.is_empty() {
-            Ok(())
-        } else {
-            Err(Truncated)
         }
     }
 }
