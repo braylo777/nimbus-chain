@@ -1,0 +1,8 @@
+merkle k_bits trials_to_root_collision sqrt(2^k) extractor_ok
+merkle 16 311 256 20/20
+merkle 20 1088 1024 20/20
+merkle 24 5002 4096 8/8
+concrete adversary 2^64 hashes -> collision prob <= 2^-129.0
+concrete adversary 2^80 hashes -> collision prob <= 2^-97.0
+concrete adversary 2^100 hashes -> collision prob <= 2^-57.0
+concrete honest hashes over 10 years ≈ 2^46.2

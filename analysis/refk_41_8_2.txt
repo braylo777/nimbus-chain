@@ -1,0 +1,1 @@
+ref n=41 k=8 b=0 slot=0.25 seed=2 diameter=81.4 km p99=0.994 mean=0.764

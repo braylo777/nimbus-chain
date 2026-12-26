@@ -1,0 +1,41 @@
+{
+ "note": "nimbus-core v0.16 certify-bench, 3 runs, 4-vCPU VM: 100 slots x 2,000 signed orders on 4 markets (1,024 accounts), fees 5/2 bps. engine = pipelined processing with fsync per slot; replay = Certifier::open re-verifying and re-executing the whole journal (full_open_ms its duration); certify = per-checkpoint cost of Certifier::certify (operator signature check, fsynced slot record, Ed25519 signature); snapshot = Certifier::snapshot_now after slot 100 (encode, write, fsync, rename, directory fsync); resume = Certifier::open from that snapshot (digest check, decode with validation, journal open_from at the snapshot's anchor).",
+ "runs": [
+  {
+   "slots": 100,
+   "entries_per_slot": 2000,
+   "engine_per_s": 113168,
+   "replay_per_s": 122571,
+   "certify_p50_us": 271.6,
+   "certify_p99_us": 970.6,
+   "full_open_ms": 1631.7,
+   "snapshot_bytes": 1040104,
+   "snapshot_write_ms": 6.86,
+   "resume_ms": 16.71
+  },
+  {
+   "slots": 100,
+   "entries_per_slot": 2000,
+   "engine_per_s": 125899,
+   "replay_per_s": 115845,
+   "certify_p50_us": 248.8,
+   "certify_p99_us": 903.1,
+   "full_open_ms": 1726.4,
+   "snapshot_bytes": 1040104,
+   "snapshot_write_ms": 5.46,
+   "resume_ms": 16.65
+  },
+  {
+   "slots": 100,
+   "entries_per_slot": 2000,
+   "engine_per_s": 125058,
+   "replay_per_s": 123814,
+   "certify_p50_us": 236.0,
+   "certify_p99_us": 1111.8,
+   "full_open_ms": 1615.3,
+   "snapshot_bytes": 1040104,
+   "snapshot_write_ms": 5.42,
+   "resume_ms": 16.74
+  }
+ ]
+}

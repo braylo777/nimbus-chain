@@ -1,0 +1,4 @@
+arity  blocks/node  internal_nodes/op  SHA-384 blocks/op  proof_bytes   (D=24 bits, m=128,000: 4M ops/s, E=32 ms)
+arity  2   1     7.15     8.15     1152
+arity  4   2     3.33     7.65     1728
+arity 16   7     1.41    10.90     4320

@@ -5,22 +5,23 @@
 ![version](https://img.shields.io/badge/version-v0.18-4338ca)
 ![crates](https://img.shields.io/badge/crates-12-334155)
 
-**A dual-path BFT chain for certified operations tapes, with verifiable commitment to autonomous-agent state.**
+**A reference engine and light client for certified operations tapes. The dual-path BFT consensus is specified, not implemented. There is no testnet.**
 *The intelligent ledger.*
 
-**Paper:** [nimbus.braylo.si](https://nimbus.braylo.si) — finality proofs from a replayed tape (order → match → receipt → checkpoint → proof), verified by the light client in WebAssembly in your browser.
+**Paper:** [nimbus.braylo.si](https://nimbus.braylo.si) — finality proofs from a replayed tape (order → match → receipt → checkpoint → proof), verified by the light client in WebAssembly in your browser. The demo tape is signed with deterministic demo keys; no live validators run.
 
 <!-- metrics:begin -->
 | Metric | Value |
 |---|---|
-| Throughput (end to end, 4 threads, pipelined, one fsync per slot) | 207,141 signed entries/s |
-| Same, with 2 journal replicas required | 173,895 entries/s |
-| Order matching | 92.9 ns/op single market · 26.09 M ops/s across 16 markets |
-| Light-client proof (21 validators) | 1.92 KB, verified in 0.46 ms (native, one core) |
-| Agent receipt check | 66.4 µs |
-| Tests | 309 Rust tests across 12 crates + 4 fuzz targets |
+| Throughput (end to end, 4 threads, pipelined, one fsync per slot) | 209,268 signed entries/s |
+| Same, with 2 journal replicas required | 176,105 entries/s |
+| Entries per slot | 100: 23,412 entries/s, 4.271 ms per slot · 1,000: 92,852 entries/s, 10.77 ms per slot · 20,000: 209,268 entries/s, 95.578 ms per slot |
+| Order matching | 111.3 ns/op single market · 24.63 M ops/s across 16 markets |
+| Light-client proof (21 validators) | 1.92 KB, verified in 0.47 ms (native, one core) |
+| Agent receipt check | 68.2 µs |
+| Tests | 311 Rust tests across 12 crates + 4 fuzz targets |
 
-*Measured 2026-11-24 on Apple M2 Pro (12 cores, Darwin 25.6.0, rustc 1.100.0 (0ef1bc386 2026-11-09)), commit `d897eee`, real hardware (not simulated). Source: [`results/metrics.json`](results/metrics.json) ← `make metrics`. Cloud-VM run: `results/bench-*-gha-ubuntu.json`.*
+*Measured 2026-12-26 on Apple M2 Pro (12 cores, Darwin 25.6.0, rustc 1.100.0 (0ef1bc386 2026-11-09)), commit `8ba61eb`, real hardware (not simulated), median of 10 runs (min and max in the JSON). Source: [`results/metrics.json`](results/metrics.json) ← `make metrics`. Cloud-VM run: `results/bench-*-gha-ubuntu.json`.*
 <!-- metrics:end -->
 
 ## What is here
@@ -28,6 +29,7 @@
 - [`nimbus-core/fuzz/`](nimbus-core/fuzz): 4 cargo-fuzz targets — order decode, match engine, journal replay, light-client verify — run 30 min each nightly.
 - [`docs/dissertation/`](docs/dissertation): the dissertation ([Markdown](docs/dissertation/nimbus-dissertation.md) · [PDF](docs/dissertation/nimbus-dissertation.pdf)), 13 chapters, with 6 figures in [`docs/img/`](docs/img).
 - [`demo/`](demo): the WASM light-client verifier (plain C ABI, no npm) and the tape generator.
+- [`analysis/`](analysis): the Monte Carlo scripts, their inputs and their saved output for the numbers the whitepaper cites. See its [README](analysis/README.md).
 - [`results/`](results): benchmark JSON per machine (laptop + cloud VM); the numbers above are generated from it.
 - [`nimbus-local-chain/`](nimbus-local-chain): `NimbusToken` Solidity contract on a local Hardhat chain (chainId 31337).
 - [`whitepaper/`](whitepaper): NIMBUS whitepaper, Working Draft V3 ([PDF](whitepaper/nimbus-whitepaper-v3.pdf) · [Markdown](whitepaper/nimbus-whitepaper-v3.md)).
@@ -35,8 +37,8 @@
 ## Evidence, labelled
 | Kind | What | Where |
 |---|---|---|
-| Proved | root binding at f < 1/3; light-client soundness | whitepaper §4.1, Theorems A, A\*, B; Prop. V |
-| Simulated | BFT certification, f = 1 of 4, lossy/reordering network: safety + liveness proptests | `nimbus-core/crates/nimbus-bridge/tests/bft_sim.rs` |
+| Proved (for the specified protocol, on paper) | root binding at f < 1/3; light-client soundness | whitepaper §4.1, Theorems A, A\*, B; Prop. V |
+| Simulated | checkpoint co-signing by certifiers (not the consensus protocol), f = 1 of 4, lossy/reordering network: safety + liveness proptests | `nimbus-core/crates/nimbus-bridge/tests/bft_sim.rs` |
 | Simulated | deterministic replay: same input ⇒ same journal + checkpoints in both batching modes | `nimbus-core/crates/nimbus-bridge/tests/replay.rs` |
 | Measured | throughput, matching, proof size and verify time (table above) | `results/*.json` ← `make metrics` |
 | Fuzzed | 4 targets, 0 crashes required | `.github/workflows/fuzz.yml` |

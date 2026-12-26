@@ -1,0 +1,1 @@
+skip fb=True K=3 b=2 D=50.0 dskip=0.4 seed=2 incl_p99=0.765 order_p50=0.642 order_p99=0.969 order_p99.9=1.015 P(order<=1)=99.77% spurious_skip=0.00%

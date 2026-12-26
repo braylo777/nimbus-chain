@@ -1,0 +1,2 @@
+{"note": "nimbus-core v0.15 match-bench with TIF_SPLIT=1, single market, 2,000,000 generated operations (seed 42), 4-vCPU Xeon VM, 3 runs. Each run replays the stream three times with every IOC order (199,501) replaced by IOC, FOK or post-only; time per replaced order. In this stream every IOC is marketable and fully fillable, so FOK was never refused and post-only always refused (WouldCross).",
+ "ioc_ns": [218, 233, 212], "fok_ns": [350, 385, 277], "post_only_refused_ns": [46, 56, 48], "fok_refused_pct": [0.0, 0.0, 0.0], "post_only_refused_pct": [100.0, 100.0, 100.0]}

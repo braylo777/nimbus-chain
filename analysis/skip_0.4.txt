@@ -1,0 +1,1 @@
+skip K=3 b=4 D=50.0 dskip=0.4 seed=1 incl_p99=1.649 order_p50=0.728 order_p99=1.717 order_p99.9=2.295 P(order<=1)=88.15% spurious_skip=9.80%

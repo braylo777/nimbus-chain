@@ -1,0 +1,6 @@
+B b/21  fast-cert %  p99 ms  mean ms
+B 0 yes 1.092 0.941
+B 2 yes 1.165 0.972
+B 4 yes 1.877 1.150
+B 5 no 2.062 1.831
+B 6 no 2.318 1.928

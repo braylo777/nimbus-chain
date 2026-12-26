@@ -1,0 +1,202 @@
+{
+ "note": "Monte Carlo: windowed replication reach with a per-hop processing cost, and acknowledgement-timeout sizing.\n\nreplication_mc.py models an acknowledgement as RTT + transfer + flush. Executed over loopback TCP (tcp_bench.json),\ntwo replicas add \u22481 ms at p50 with HMAC links and \u22481.2 ms with Ed25519 links on a shared 4-vCPU VM, against \u22480.1 ms\npredicted: the difference is per-hop processing \u2014 authentication (Ed25519: sign 28 + verify 60 us at each end,\n\u2248176 us per hop; HMAC-SHA384: a few us) and thread wake-ups of the sending, serving and acknowledging threads. This\nscript adds a per-hop processing term c_hop to every acknowledgement and recomputes the windowed reach (largest\nreplica distance with p99 <= 1 ms; k = 16; replicas (r, a) = (2, 2) and (4, 3)) for\n  c_hop = 0 (replication_mc.py), 30 us (HMAC, spinning I/O threads: assumed), 176 us (Ed25519 on dedicated cores:\n  measured operation costs), ~1000 us (this VM, sleeping I/O threads, measured), and the polled I/O path of v0.11\n  measured on this VM (tcp_polled_bench.json, config B: median added p50 over 3 runs).\nTimeout sizing: with RTT ~ LogNormal(ln m, sigma^2), a healthy replica is dropped spuriously when an acknowledgement\nexceeds tau; tau = (m + c_hop) exp(sigma z) makes that probability 1 - Phi(z) per batch. The Monte Carlo checks the\nclosed form at 1e-3 and 1e-4 and the script reports tau for 1e-9 per batch (\u2248 one spurious drop in 30 years of\n0.25 ms slots per replica is 1e-12; both are given).",
+ "measured_added_p50_us_1ms_slots": {
+  "signatures": 1184,
+  "mac": 976
+ },
+ "measured_added_p50_us_polled": 114,
+ "reach": [
+  {
+   "c_hop": "none (replication_mc)",
+   "c_hop_us": 0.0,
+   "replicas": 2,
+   "need": 2,
+   "max_km_at_150_per_ms": 23.4
+  },
+  {
+   "c_hop": "none (replication_mc)",
+   "c_hop_us": 0.0,
+   "replicas": 4,
+   "need": 3,
+   "max_km_at_150_per_ms": 29.7
+  },
+  {
+   "c_hop": "HMAC, spinning I/O (assumed)",
+   "c_hop_us": 30.0,
+   "replicas": 2,
+   "need": 2,
+   "max_km_at_150_per_ms": 21.7
+  },
+  {
+   "c_hop": "HMAC, spinning I/O (assumed)",
+   "c_hop_us": 30.0,
+   "replicas": 4,
+   "need": 3,
+   "max_km_at_150_per_ms": 27.7
+  },
+  {
+   "c_hop": "Ed25519, dedicated cores",
+   "c_hop_us": 176.0,
+   "replicas": 2,
+   "need": 2,
+   "max_km_at_150_per_ms": 14.1
+  },
+  {
+   "c_hop": "Ed25519, dedicated cores",
+   "c_hop_us": 176.0,
+   "replicas": 4,
+   "need": 3,
+   "max_km_at_150_per_ms": 17.8
+  },
+  {
+   "c_hop": "this VM, HMAC (measured)",
+   "c_hop_us": 976.0,
+   "replicas": 2,
+   "need": 2,
+   "max_km_at_150_per_ms": 0.0
+  },
+  {
+   "c_hop": "this VM, HMAC (measured)",
+   "c_hop_us": 976.0,
+   "replicas": 4,
+   "need": 3,
+   "max_km_at_150_per_ms": 0.0
+  },
+  {
+   "c_hop": "this VM, HMAC, polled I/O (measured)",
+   "c_hop_us": 114.0,
+   "replicas": 2,
+   "need": 2,
+   "max_km_at_150_per_ms": 17.6
+  },
+  {
+   "c_hop": "this VM, HMAC, polled I/O (measured)",
+   "c_hop_us": 114.0,
+   "replicas": 4,
+   "need": 3,
+   "max_km_at_150_per_ms": 21.7
+  }
+ ],
+ "timeout": [
+  {
+   "km": 5.0,
+   "c_hop_us": 30.0,
+   "target": 0.001,
+   "z": 3.09,
+   "tau_us": 252.7,
+   "mc_rate": 0.0009855
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 30.0,
+   "target": 0.0001,
+   "z": 3.719,
+   "tau_us": 305.2,
+   "mc_rate": 0.000112
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 30.0,
+   "target": 1e-09,
+   "z": 5.998,
+   "tau_us": 604.6
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 30.0,
+   "target": 1e-12,
+   "z": 7.034,
+   "tau_us": 825.1
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 176.0,
+   "target": 0.001,
+   "z": 3.09,
+   "tau_us": 621.7,
+   "mc_rate": 0.0009575
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 176.0,
+   "target": 0.0001,
+   "z": 3.719,
+   "tau_us": 750.7,
+   "mc_rate": 0.000102
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 176.0,
+   "target": 1e-09,
+   "z": 5.998,
+   "tau_us": 1487.2
+  },
+  {
+   "km": 5.0,
+   "c_hop_us": 176.0,
+   "target": 1e-12,
+   "z": 7.034,
+   "tau_us": 2029.8
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 30.0,
+   "target": 0.001,
+   "z": 3.09,
+   "tau_us": 631.8,
+   "mc_rate": 0.001009
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 30.0,
+   "target": 0.0001,
+   "z": 3.719,
+   "tau_us": 762.9,
+   "mc_rate": 8.6e-05
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 30.0,
+   "target": 1e-09,
+   "z": 5.998,
+   "tau_us": 1511.4
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 30.0,
+   "target": 1e-12,
+   "z": 7.034,
+   "tau_us": 2062.8
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 176.0,
+   "target": 0.001,
+   "z": 3.09,
+   "tau_us": 1000.7,
+   "mc_rate": 0.000974
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 176.0,
+   "target": 0.0001,
+   "z": 3.719,
+   "tau_us": 1208.5,
+   "mc_rate": 0.000101
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 176.0,
+   "target": 1e-09,
+   "z": 5.998,
+   "tau_us": 2394.1
+  },
+  {
+   "km": 20.0,
+   "c_hop_us": 176.0,
+   "target": 1e-12,
+   "z": 7.034,
+   "tau_us": 3267.4
+  }
+ ]
+}

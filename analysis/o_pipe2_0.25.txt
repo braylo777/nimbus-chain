@@ -1,0 +1,2 @@
+pipe2 slot=0.25 indep ow=0.2313 km=46.3 p99_indep=1.000 p99_inorder=1.000 reorder=0.00% inflight=2.9
+pipe2 slot=0.25 inorder ow=0.2324 km=46.5 p99_indep=1.002 p99_inorder=1.002 reorder=0.00% inflight=2.9

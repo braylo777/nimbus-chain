@@ -1,0 +1,1 @@
+scale n=21 cores=8 floor=0.239 oneway=0.3131 km=62.6

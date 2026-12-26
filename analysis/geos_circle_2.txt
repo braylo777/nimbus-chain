@@ -1,0 +1,1 @@
+geo circle R=39.1 km diameter=78.3 km p99=1.005 mean=0.797

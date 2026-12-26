@@ -10,7 +10,7 @@ NimBros PBC · Working Draft V3 · Not submitted · Not investment advice
 
 ---
 
-> **ABSTRACT.** NIMBUS certifies an ordered operations tape — and, by the same mechanism, autonomous-agent state transitions — with a dual-path BFT protocol in which a single-round fast path (4/5 quorum) races a two-chain slow path (2/3). **Safety.** At Byzantine stake f < 1/3, no two certificates bind distinct roots at one slot (Theorems A, B), by a reduction that is lossless in the hash term (Theorem A\*); under an eighteen-domain SHA-384 registry (Lemma 9″) forgery at 2^80 work succeeds with probability ≤ 2^−225, ≈2^−144 against a quantum adversary. Pipelined slots are safe under a vote lock and live under timeout-certificate recovery when 2q > n + 3f (Theorems A′, A″); censorship delay is geometric and deviation is deterred iff δ ≥ 1 − Rp/(G − S). **1 ms architecture.** BLS aggregation cannot meet 1 ms for any n (Proposition L); per-vote Ed25519 on arrival, streaming Merkle roots, three concurrent proposers and fast skip certificates can. Monte Carlo driven by natively measured, in-place costs gives end-to-end p99 ≤ 1 ms across an ≈78 km metro for 21 validators (≈84 km at n = 100 with n/6 verification cores), with order-book ordering final within 70 / 50 / 40 km at 0 / 2 / 4 crashed validators; state roots are deferred to 32 ms epochs, capping throughput at ≈4 × 10⁶ ops/s on 16 hashing cores (Proposition X). A light client proves any past operation final with 3.8 KB in 1.1 ms (Propositions V, W). A reference engine (nimbus-core v0.17: admission, quorum-replicated journal over authenticated TCP, matching with exact integer fees, signed taker and maker receipts, bridge settlement against validator-certified checkpoints) sustains 150–183 × 10³ signed entries/s on 4 cores with one fsync per slot and cross-slot pipelining; its replay reproduces every signed checkpoint bit for bit (Proposition Z); every fill charges each side ⌈n·b/10⁴⌉, stated in both receipts, a bid's lock provably covers every fill and fee, splitting an order never lowers its fee, and supply is conserved exactly (Proposition Z5); a forged receipt is accepted with probability ≤ Adv_EUF-CMA + 2^−225 at 2^80 work (Corollary Z1), and a checkpoint no honest validator re-derived is certified with probability ≤ (n − f)·Adv_EUF-CMA + 2^−128 + 2^−225 (Proposition Z‴) — the certifiers that make this hold re-execute the replicated journal at the engine's rate and co-sign at most one checkpoint per slot, across restarts (Corollary Z6). Acknowledging an order within 1 ms at p99 further requires Δ_slot = 0.25 ms, a durable flush ≤ 50 µs (Proposition Z′), verification workers that never sleep — waking a thread pool costs ≈365 µs per slot and leaves no capacity, spinning workers cost ≈64 µs and leave 43 / 121 / 279 entries/ms on 4 / 16 / 64 cores — and, with two replicas both required at 150 entries/ms, replicas within ≈10 km, or ≈23 km with windowed replication (Proposition Z⁗) — ≈22 km once authenticating a hop costs 30 µs (HMAC) and ≈14 km at 176 µs (Ed25519); polled, never-sleeping replication I/O measured 114 µs per hop on a shared VM, ≈18 km (§6.6). Every CPU and kernel component is measured within 4–10% of the model; the multi-machine network is not, and Appendix C specifies the seventeen hardware tests that would confirm or refute the latency claims.
+> **ABSTRACT.** NIMBUS certifies an ordered operations tape — and, by the same mechanism, autonomous-agent state transitions — with a dual-path BFT protocol in which a single-round fast path (4/5 quorum) races a two-chain slow path (2/3). **Safety.** At Byzantine stake f < 1/3, no two certificates bind distinct roots at one slot (Theorems A, B), by a reduction that is lossless in the hash term (Theorem A\*); under an eighteen-domain SHA-384 registry (Lemma 9″) forgery at 2^80 work succeeds with probability ≤ 2^−225, ≈2^−144 against a quantum adversary. Pipelined slots are safe under a vote lock and live under timeout-certificate recovery when 2q > n + 3f (fast quorum: f < n/5) (Theorems A′, A″); censorship delay is geometric and deviation is deterred iff δ ≥ 1 − Rp/(G − S). **1 ms architecture.** BLS aggregation cannot meet 1 ms for any n (Proposition L); per-vote Ed25519 on arrival, streaming Merkle roots, three concurrent proposers and fast skip certificates can. Monte Carlo driven by natively measured, in-place costs gives end-to-end p99 ≤ 1 ms across an ≈78 km metro for 21 validators (≈84 km at n = 100 with n/6 verification cores), with order-book ordering final within 70 / 50 / 40 km at 0 / 2 / 4 crashed validators; state roots are deferred to 32 ms epochs, capping throughput at ≈4 × 10⁶ ops/s on 16 hashing cores (Proposition X). A light client proves any past operation final with 3.8 KB in 1.1 ms (Propositions V, W). A reference engine (nimbus-core v0.17: admission, quorum-replicated journal over authenticated TCP, matching with exact integer fees, signed taker and maker receipts, bridge settlement against validator-certified checkpoints) sustains 150–183 × 10³ signed entries/s on 4 cores with one fsync per slot and cross-slot pipelining; its replay reproduces every signed checkpoint bit for bit (Proposition Z); every fill charges each side ⌈n·b/10⁴⌉, stated in both receipts, a bid's lock provably covers every fill and fee, splitting an order never lowers its fee, and supply is conserved exactly (Proposition Z5); a forged receipt is accepted with probability ≤ Adv_EUF-CMA + 2^−225 at 2^80 work (Corollary Z1), and a checkpoint no honest validator re-derived is certified with probability ≤ (n − f)·Adv_EUF-CMA + 2^−128 + 2^−225 (Proposition Z‴) — the certifiers that make this hold re-execute the replicated journal at the engine's rate and co-sign at most one checkpoint per slot, across restarts (Corollary Z6). Acknowledging an order within 1 ms at p99 further requires Δ_slot = 0.25 ms, a durable flush ≤ 50 µs (Proposition Z′), verification workers that never sleep — waking a thread pool costs ≈365 µs per slot and leaves no capacity, spinning workers cost ≈64 µs and leave 43 / 121 / 279 entries/ms on 4 / 16 / 64 cores — and, with two replicas both required at 150 entries/ms, replicas within ≈10 km, or ≈23 km with windowed replication (Proposition Z⁗) — ≈22 km once authenticating a hop costs 30 µs (HMAC) and ≈14 km at 176 µs (Ed25519); polled, never-sleeping replication I/O measured 114 µs per hop on a shared VM, ≈18 km (§6.6). Every CPU and kernel component is measured within 4–10% of the model; the multi-machine network is not, and Appendix C specifies the seventeen hardware tests that would confirm or refute the latency claims.
 
 **Keywords —** Byzantine Fault Tolerance; State Machine Replication; Threshold/Aggregate Signatures; Merkle Commitments; Dual-Path Consensus; Verifiable Agent-State Commitment
 
@@ -48,7 +48,7 @@ Certified operations tapes bind ordered trading actions (place, cancel, amend, t
 
 ### 1.2 Latency/Liveness Tradeoff
 
-PBFT/HotStuff-lineage BFT: 2/3 quorum, live under f<1/3, multi-round latency (proposal→vote1→vote2) every slot regardless of network behavior. Single-round protocols (Votor, Alpenglow): one round at 4/5 quorum, no liveness below that threshold. NIMBUS races both per slot, first valid certificate wins (§3.2) — slow-path liveness unconditional (Theorem A), fast-path latency conditional on Theorem B's 4/5-live-honest hypothesis.
+PBFT/HotStuff-lineage BFT: 2/3 quorum, live under f<1/3, multi-round latency (proposal→vote1→vote2) every slot regardless of network behavior. Single-round protocols (Votor, Alpenglow): one round at 4/5 quorum, no liveness below that threshold. NIMBUS races both per slot, first valid certificate wins (§3.2) — slow-path safety proved (Theorem A), liveness argued informally (§4.2), fast-path latency conditional on Theorem B's 4/5-live-honest hypothesis.
 
 ### 1.3 Contributions
 
@@ -153,7 +153,7 @@ Numerically (λ = 384, 10 years of 1 ms slots, s = 2^38.2, m = 4,096): the extra
 
 > **THEOREM B (dual-path extension).** Under Theorem A's hypotheses, if in slot t at least 4/5 of stake is live and honest, then a valid γf and a valid γₛ cannot bind distinct roots at t, except with negligible probability. If the live-4/5 condition fails, root uniqueness reduces to the slow-path statement of Theorem A alone — the fast path simply does not produce a certificate.
 
-> *Proof.* Distinct roots ⇒ signer sets Qf, Qₛ. Lemma 6 ⇒ s(Qf∩Qₛ)≥7/15>1/3. Live-honest 4/5 ⇒ the intersection contains honest stake that did not sign two roots. Otherwise reduce to EUF-CMA or CR as in Theorem A. If 4/5 is not live, γf is not produced and Theorem A applies directly. □
+> *Proof.* Distinct roots ⇒ signer sets Qf, Qₛ. Lemma 6 ⇒ s(Qf∩Qₛ)≥7/15. Lemma 6 needs no live-honest stake: 7/15 > 1/3 > f, so the intersection contains honest stake that did not sign two roots. Otherwise reduce to EUF-CMA or CR as in Theorem A. If no fast certificate forms, Theorem A applies. □
 
 > **COROLLARY 13.** Rewriting one fill in a certified batch requires a collision of Hκ, a forgery of Σ, or s(B)≥1/3 — i.e., breaking one of this section's core assumptions.
 
@@ -351,7 +351,7 @@ For n=21 the fast path requires ⌈0.8n⌉/n = 17/21 = 81.0% live stake and the 
 
 ### 6.3 Comparative Structural Benchmark
 
-Structural comparison only — quorum fraction and round structure, as publicly documented by each system. Not a throughput/latency benchmark: this draft has no measured figures of its own to compare (§6.1).
+Structural comparison only — quorum fraction and round structure, as publicly documented by each system. Not a throughput/latency benchmark: this draft has no figures measured on a deployed validator network to compare. §6.5 times a prototype over an emulated network on one host, and §6.6 times the reference engine.
 
 | System | Quorum (safety) | Rounds | Fast path | Finality (as documented) |
 |---|---|---|---|---|
@@ -741,7 +741,18 @@ Slow path descends from PBFT [1] (2/3 quorum, f<1/3) via HotStuff [2] and HotStu
 
 ### 7.2 Contemporary Protocols
 
-Fast path: Votor pattern, Solana Alpenglow [project spec, not peer-reviewed] — single-round, 4/5 quorum. NIMBUS takes the certificate-race structure only; dissemination assumptions are its own (§3.3). Hyperliquid HyperBFT/HyperCore: closest production analog, sub-second finality, project documentation only (design comparator, not a citable source — Back Matter). Sui/Mysten: Horizon-0 host, source of the ≈390 ms baseline; object-centric execution is orthogonal to this consensus layer. Distinguishing claim: a proved unconditional slow-path fallback (Theorem A) racing a proved conditional fast path (Theorem B), not commitment to one quorum regime.
+Fast path: Votor pattern, Solana Alpenglow [project spec, not peer-reviewed] — single-round, 4/5 quorum. NIMBUS takes the certificate-race structure only; dissemination assumptions are its own (§3.3). Hyperliquid HyperBFT/HyperCore: closest production analog, sub-second finality, project documentation only (design comparator, not a citable source — Back Matter). Sui/Mysten: Horizon-0 host, source of the ≈390 ms baseline; object-centric execution is orthogonal to this consensus layer. Distinguishing claim: a slow path with a safety proof (Theorem A) racing a proved conditional fast path (Theorem B), not commitment to one quorum regime. The race is not new: Kudzu [28] runs a slow path alongside its fast path, and SBFT [30] pairs a fast path with a slower one.
+
+**Nearest published protocols and accountability systems.** Values are as each source states them; f bounds Byzantine replicas unless noted. NIMBUS uses q = 4n/5 for the fast path and 2n/3 for the slow path at f < n/3 (§3.2). [31] reports a safety violation in Zyzzyva and a liveness violation in FaB, the reason a fast path needs its recovery rule checked as well as its quorum overlap.
+
+| Source | n | Faults | Quorums | Rounds |
+|---|---|---|---|---|
+| Kudzu [28] arxiv.org/abs/2505.08771 | n ≥ 3f + 2p + 1 | f Byzantine; the fast path needs at most p faulty | fast finalization n − p; notarization and finalization n − f − p | 2 on the fast path (2δ latency); 3δ latency on the slow path |
+| Minimmit [29] arxiv.org/abs/2508.10862 | n ≥ 5f + 1 | f Byzantine | finality n − f; next view 2f + 1 | 2 (proposal, vote); no slow path |
+| SBFT [30] arxiv.org/abs/1804.01626 | n = 3f + 2c + 1 | f Byzantine; the fast path tolerates c crashed or slow | fast 3f + c + 1; slow 2f + c + 1 | no round count found in the paper |
+| Zyzzyva and FaB, revisited [31] arxiv.org/abs/1712.01367 | FaB: n = 5f + 1, or 3f + 2t + 1 with t ≤ f | f Byzantine; t for the fast track of parameterized FaB | Zyzzyva: fast 3f + 1, two-phase 2f + 1; FaB (5f + 1): 4f + 1; parameterized FaB: n − t | Zyzzyva fast track: 3 message latencies; FaB: 2 steps |
+| IA-CCF [32] www.usenix.org/conference/nsdi22/presentation/shamis | N replicas | f = ⌈N/3⌉ − 1 for safety and liveness; blame can be assigned for any number of misbehaving replicas | N − f | 2 network round trips to a client receipt |
+| PeerReview [33] bibtex.github.io/SOSP-2007-HaeberlenKD.html | not stated on the page | not stated on the page | not stated on the page | not stated on the page |
 
 ## 8 · Conclusion & Future Directions
 
@@ -835,6 +846,18 @@ Peer-reviewed/archived sources, IEEE-numbered. Project documentation cited separ
 [26] S. Josefsson and I. Liusvaara, “Edwards-Curve Digital Signature Algorithm (EdDSA),” RFC 8032, IETF, 2017.
 
 [27] K. Chalkias, F. Garillot, and V. Nikolaenko, “Taming the Many EdDSAs,” in *Security Standardisation Research (SSR 2020)*, LNCS 12529, pp. 67–90, 2020.
+
+[28] V. Shoup, J. Sliwinski, and Y. Vonlanthen, “Kudzu: Fast and Simple High-Throughput BFT,” arXiv:2505.08771, 2025.
+
+[29] B. K. Chou, A. Lewis-Pye, and P. O'Grady, “Minimmit: Fast Finality with Even Faster Blocks,” arXiv:2508.10862.
+
+[30] G. Golan Gueta *et al.*, “SBFT: a Scalable and Decentralized Trust Infrastructure,” arXiv:1804.01626.
+
+[31] I. Abraham, G. Gueta, D. Malkhi, L. Alvisi, R. Kotla, and J.-P. Martin, “Revisiting Fast Practical Byzantine Fault Tolerance,” arXiv:1712.01367, 2017.
+
+[32] A. Shamis *et al.*, “IA-CCF: Individual Accountability for Permissioned Ledgers,” in *19th USENIX Symposium on Networked Systems Design and Implementation (NSDI 22)*.
+
+[33] A. Haeberlen, P. Kouznetsov, and P. Druschel, “PeerReview: practical accountability for distributed systems,” in *Proc. 21st ACM Symposium on Operating Systems Principles (SOSP)*, 2007, pp. 175–188.
 
 > **PROJECT DOCUMENTATION (NOT PEER-REVIEWED).** Solana Labs, Alpenglow spec (Votor/Rotor), 2025. Hyperliquid, HyperBFT/HyperCore docs. Sui/Mysten Labs, finality docs (≈390 ms). Nimbus One-Way Hash Function — companion thesis (this project); cryptanalysis in Appendix A retires it from §2.3 (Propositions E, I; Theorem H).
 

@@ -1,0 +1,78 @@
+{
+ "note": "Engine snapshot stall versus the 1 ms acknowledgement budget (nimbus-pipeline v0.17).\n\nAn engine that snapshots itself pauses for S = e\u00b7M every K slots (e: measured encode time per MB of snapshot,\nrecovery_bench.json; M: snapshot size). Slots of \u0394 = 0.25 ms arrive at a single server whose service time per slot\nis lognormal with mean \u03c1\u00b7\u0394 and coefficient of variation 0.3 (assumed); waits follow the Lindley recursion\nW' = max(0, W + s \u2212 \u0394); a slot's latency is W + s (+ S for the slot that pays the stall). Reported: the fraction of\nslots with latency > 1 ms, and the smallest K (powers of two) that keeps it \u2264 1 % (p99 \u2264 1 ms) and \u2264 0.1 %.\nFluid bound for comparison: after a stall the backlog drains at (1 \u2212 \u03c1) per unit time, so the slots that exceed\nL = 1 ms number n(S) \u2248 max(0, S \u2212 (L \u2212 \u03c1\u0394)) / ((1 \u2212 \u03c1)\u00b7\u0394) per stall, and p99 needs K \u2265 100\u00b7n(S).\nA snapshot follower (v0.17) removes S from the engine path entirely; its cost is a share of a core instead.",
+ "encode_ms_per_mb": 1.3853099712573063,
+ "rows": [
+  {
+   "snapshot_mb": 1.0,
+   "rho": 0.5,
+   "stall_ms": 1.39,
+   "fluid_bad_slots_per_stall": 4.1,
+   "fluid_K_p99": 409,
+   "base_bad_frac": 0.0,
+   "K_p99": 512,
+   "K_p99_s": 0.128,
+   "K_p999": 8192,
+   "K_p999_s": 2.048
+  },
+  {
+   "snapshot_mb": 1.0,
+   "rho": 0.8,
+   "stall_ms": 1.39,
+   "fluid_bad_slots_per_stall": 11.7,
+   "fluid_K_p99": 1171,
+   "base_bad_frac": 0.0,
+   "K_p99": 2048,
+   "K_p99_s": 0.512,
+   "K_p999": 16384,
+   "K_p999_s": 4.096
+  },
+  {
+   "snapshot_mb": 8.74,
+   "rho": 0.5,
+   "stall_ms": 12.11,
+   "fluid_bad_slots_per_stall": 89.9,
+   "fluid_K_p99": 8987,
+   "base_bad_frac": 0.0,
+   "K_p99": 16384,
+   "K_p99_s": 4.096,
+   "K_p999": 131072,
+   "K_p999_s": 32.768
+  },
+  {
+   "snapshot_mb": 8.74,
+   "rho": 0.8,
+   "stall_ms": 12.11,
+   "fluid_bad_slots_per_stall": 226.2,
+   "fluid_K_p99": 22616,
+   "base_bad_frac": 0.0,
+   "K_p99": 32768,
+   "K_p99_s": 8.192,
+   "K_p999": 262144,
+   "K_p999_s": 65.536
+  },
+  {
+   "snapshot_mb": 100.0,
+   "rho": 0.5,
+   "stall_ms": 138.53,
+   "fluid_bad_slots_per_stall": 1101.2,
+   "fluid_K_p99": 110125,
+   "base_bad_frac": 0.0,
+   "K_p99": 131072,
+   "K_p99_s": 32.768,
+   "K_p999": 1048576,
+   "K_p999_s": 262.144
+  },
+  {
+   "snapshot_mb": 100.0,
+   "rho": 0.8,
+   "stall_ms": 138.53,
+   "fluid_bad_slots_per_stall": 2754.6,
+   "fluid_K_p99": 275462,
+   "base_bad_frac": 0.0,
+   "K_p99": 262144,
+   "K_p99_s": 65.536,
+   "K_p999": 4194304,
+   "K_p999_s": 1048.576
+  }
+ ]
+}

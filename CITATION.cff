@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below. It is a preprint and is not peer reviewed."
+title: "Nimbus Chain: the intelligent ledger"
+authors:
+  - family-names: Lopez
+    given-names: Brandon M.
+    affiliation: "Braylo, Inc."
+version: paper-2026-12
+date-released: 2026-12-25
+license: MIT
+url: "https://nimbus.braylo.si"
+repository-code: "https://github.com/braylo777/nimbus-chain"
+keywords: [ledger, light client, Byzantine fault tolerance, Merkle proofs, replay]

@@ -1,0 +1,2 @@
+stall=0.1 skip fb=True K=3 b=0 D=70.0 dskip=0.55 seed=1 incl_p99=0.845 order_p50=0.701 order_p99=0.916 order_p99.9=1.009 P(order<=1)=99.89% spurious_skip=0.00%
+stall=0.1 fallback-rate K=3 b=0 D=70.0 dskip=0.55: instances 90000, fast 100.000%, slow fallback 0.000%, timeout 0.0000%

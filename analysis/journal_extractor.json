@@ -1,0 +1,20 @@
+{
+ "16": {
+  "mean_journals": 348,
+  "birthday_prediction": 321,
+  "extracted": 12,
+  "runs": 12
+ },
+ "20": {
+  "mean_journals": 1489,
+  "birthday_prediction": 1283,
+  "extracted": 12,
+  "runs": 12
+ },
+ "24": {
+  "mean_journals": 5130,
+  "birthday_prediction": 5134,
+  "extracted": 12,
+  "runs": 12
+ }
+}

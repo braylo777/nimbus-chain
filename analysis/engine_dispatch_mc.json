@@ -1,0 +1,134 @@
+{
+ "note": "Monte Carlo: engine_mc.py's pipelined latency-mode frontier with a per-slot dispatch overhead added to verification.\n\nengine_mc.py assumes the k verification chunks start the moment a slot closes. Executed on this VM (sig-bench,\nengine_sig_latency.json), 8 signatures on 4 cores cost p50 155-173 us on a spin pool and 434-489 us on rayon, against\n99 us predicted (one 2-signature batch per core): a dispatch overhead of about 65 us (spin pool) and 360 us (rayon,\nsleeping workers). This script repeats the frontier (p99 <= 1 ms, Delta_slot = 0.25 ms, latency batching, pipelined)\nwith that overhead, assumed constant in k (labelled; it was measured at k = 4 only).",
+ "predicted_8_sig_us": 98.9,
+ "dispatch_spin_us": 63.7,
+ "dispatch_rayon_us": 364.9,
+ "frontier": [
+  {
+   "dispatch": "ideal (engine_mc)",
+   "dispatch_us": 0.0,
+   "flush_us": 50.0,
+   "k": 4,
+   "max_lambda_per_ms": 68.0
+  },
+  {
+   "dispatch": "ideal (engine_mc)",
+   "dispatch_us": 0.0,
+   "flush_us": 50.0,
+   "k": 16,
+   "max_lambda_per_ms": 220.0
+  },
+  {
+   "dispatch": "ideal (engine_mc)",
+   "dispatch_us": 0.0,
+   "flush_us": 50.0,
+   "k": 64,
+   "max_lambda_per_ms": 351.0
+  },
+  {
+   "dispatch": "ideal (engine_mc)",
+   "dispatch_us": 0.0,
+   "flush_us": 20.0,
+   "k": 4,
+   "max_lambda_per_ms": 70.0
+  },
+  {
+   "dispatch": "ideal (engine_mc)",
+   "dispatch_us": 0.0,
+   "flush_us": 20.0,
+   "k": 16,
+   "max_lambda_per_ms": 220.0
+  },
+  {
+   "dispatch": "ideal (engine_mc)",
+   "dispatch_us": 0.0,
+   "flush_us": 20.0,
+   "k": 64,
+   "max_lambda_per_ms": 351.0
+  },
+  {
+   "dispatch": "spin pool, measured dispatch",
+   "dispatch_us": 63.7,
+   "flush_us": 50.0,
+   "k": 4,
+   "max_lambda_per_ms": 43.0
+  },
+  {
+   "dispatch": "spin pool, measured dispatch",
+   "dispatch_us": 63.7,
+   "flush_us": 50.0,
+   "k": 16,
+   "max_lambda_per_ms": 121.0
+  },
+  {
+   "dispatch": "spin pool, measured dispatch",
+   "dispatch_us": 63.7,
+   "flush_us": 50.0,
+   "k": 64,
+   "max_lambda_per_ms": 279.0
+  },
+  {
+   "dispatch": "spin pool, measured dispatch",
+   "dispatch_us": 63.7,
+   "flush_us": 20.0,
+   "k": 4,
+   "max_lambda_per_ms": 43.0
+  },
+  {
+   "dispatch": "spin pool, measured dispatch",
+   "dispatch_us": 63.7,
+   "flush_us": 20.0,
+   "k": 16,
+   "max_lambda_per_ms": 121.0
+  },
+  {
+   "dispatch": "spin pool, measured dispatch",
+   "dispatch_us": 63.7,
+   "flush_us": 20.0,
+   "k": 64,
+   "max_lambda_per_ms": 279.0
+  },
+  {
+   "dispatch": "rayon, measured dispatch",
+   "dispatch_us": 364.9,
+   "flush_us": 50.0,
+   "k": 4,
+   "max_lambda_per_ms": 0.0
+  },
+  {
+   "dispatch": "rayon, measured dispatch",
+   "dispatch_us": 364.9,
+   "flush_us": 50.0,
+   "k": 16,
+   "max_lambda_per_ms": 0.0
+  },
+  {
+   "dispatch": "rayon, measured dispatch",
+   "dispatch_us": 364.9,
+   "flush_us": 50.0,
+   "k": 64,
+   "max_lambda_per_ms": 0.0
+  },
+  {
+   "dispatch": "rayon, measured dispatch",
+   "dispatch_us": 364.9,
+   "flush_us": 20.0,
+   "k": 4,
+   "max_lambda_per_ms": 0.0
+  },
+  {
+   "dispatch": "rayon, measured dispatch",
+   "dispatch_us": 364.9,
+   "flush_us": 20.0,
+   "k": 16,
+   "max_lambda_per_ms": 0.0
+  },
+  {
+   "dispatch": "rayon, measured dispatch",
+   "dispatch_us": 364.9,
+   "flush_us": 20.0,
+   "k": 64,
+   "max_lambda_per_ms": 0.0
+  }
+ ]
+}

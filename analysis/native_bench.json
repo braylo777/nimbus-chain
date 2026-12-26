@@ -1,0 +1,3 @@
+{"note": "nimbus-core v0.14 pipeline-bench, 4-vCPU Intel Xeon @ 2.10 GHz VM, default build vs RUSTFLAGS=\"-C target-cpu=native\" (separate target directories), runs interleaved default/native x3. 400,000 signed entries, 20,000 per slot, no fees; final state identical to the sequential baseline (9477b941...) in every run. 'default'/'native' = pipelined across slots, 4 threads, 0 replicas; *_slot = slot by slot, 4 threads.",
+ "default": [153718, 158763, 149666], "native": [170393, 168131, 158952],
+ "default_slot": [166983, 166783, 153317], "native_slot": [176630, 167412, 165745]}

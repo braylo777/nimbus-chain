@@ -1,0 +1,1 @@
+skew s=1.0 top1=27.4% nak_safety(>1/3)=2 nak_fast(>1/5)=1 p99@0.31ms=1.164 mean=0.867 km=51.5

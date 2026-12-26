@@ -1,0 +1,1 @@
+joint b=5 extra=0.0 ow=0.1179 km=23.6 p99=0.999 mean=0.939

@@ -1,0 +1,17 @@
+jit order k mean_us p99_us
+jit     in-order  2    47.46    47.46
+jit     in-order  4     3.00     3.00
+jit     in-order  8     3.00     3.00
+jit     in-order 16     3.00     3.00
+jit   jitter 5us  2    42.62    48.81
+jit   jitter 5us  4     3.00     3.00
+jit   jitter 5us  8     3.00     3.00
+jit   jitter 5us 16     3.00     3.00
+jit  jitter 50us  2     3.00     3.00
+jit  jitter 50us  4     3.00     3.00
+jit  jitter 50us  8     3.00     3.00
+jit  jitter 50us 16     3.00     3.00
+jit       random  2   204.34   221.32
+jit       random  4    24.61    31.17
+jit       random  8     3.56     5.26
+jit       random 16     3.00     3.01

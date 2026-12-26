@@ -1,0 +1,1 @@
+sites D=6 down=1 slot=0.25 seed=1 lost=4 diameter=51.9 km p99=1.006 mean=0.681
