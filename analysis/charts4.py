@@ -31,12 +31,12 @@ def label_end(ax, x, y, text, color_line, dx=6, dy=0, ha="left"):
 
 import numpy as np
 adv = ["equivocate","fork","split &\nwithhold","hidden\ncertificate"]
-A_V  = [61.5, 7.5, 6.6, 7.1]; A_Vp = [97.6, 73.3, 70.3, 70.5]
-viol_A = [0,0,0,0]; viol_B = [122/6, 100, 0, 99]
+A_V  = [60.4, 7.1, 7.0, 7.5]; A_Vp = [96.6, 61.5, 59.2, 58.5]
+viol_A = [0,0,0,0]; viol_B = [119/6, 100, 0, 590/6]
 x = np.arange(4); w = 0.38
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.4, 2.5))
 b=a1.bar(x-w/2, A_V, w-0.04, color=BLUE_SOFT, label="Rule V (no recovery)")
-c=a1.bar(x+w/2, A_Vp, w-0.04, color=NAVY, label="Rule V+ (TC recovery)")
+c=a1.bar(x+w/2, A_Vp, w-0.04, color=NAVY, label="Rule V+ with pause")
 for bb,v in list(zip(b,A_V))+list(zip(c,A_Vp)): a1.text(bb.get_x()+bb.get_width()/2, v+2, f"{v:.0f}", ha="center", fontsize=6.5, color=INK)
 a1.set_title("Slots certified (%), 2q > n+3f", fontsize=8.5); a1.set_ylim(0,115); a1.legend(fontsize=6.5, loc="upper right")
 b=a2.bar(x-w/2, viol_A, w-0.04, color=NAVY, label="2q > n+3f (n=21, f=4, q=17)")
@@ -44,5 +44,5 @@ c=a2.bar(x+w/2, viol_B, w-0.04, color=CRIT, label="2q ≤ n+3f (n=21, f=6, q=14)
 for bb,v in list(zip(b,viol_A))+list(zip(c,viol_B)): a2.text(bb.get_x()+bb.get_width()/2, v+2, f"{v:.0f}", ha="center", fontsize=6.5, color=INK)
 a2.set_title("Runs violating safety under V+ (%)", fontsize=8.5); a2.set_ylim(0,150); a2.legend(fontsize=6.5, loc="upper left")
 for a in (a1,a2): a.set_xticks(x); a.set_xticklabels(adv, fontsize=7); a.grid(axis="x", visible=False)
-fig.suptitle("Model M3, all reports at one slot boundary: Rule V+ (600 runs per bar)", x=0.02, ha="left", fontsize=9.5, fontweight="bold", color=INK)
+fig.suptitle("Model M3, all reports at one slot boundary: Rule V+ with the pause (600 runs per bar)", x=0.02, ha="left", fontsize=9.5, fontweight="bold", color=INK)
 fig.tight_layout(); save(fig, "f15_recovery.png"); print("ok")
