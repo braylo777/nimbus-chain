@@ -43,6 +43,12 @@
 | Measured | throughput, matching, proof size and verify time (table above) | `results/*.json` ← `make metrics` |
 | Fuzzed | 4 targets, 0 crashes required | `.github/workflows/fuzz.yml` |
 
+## Example: signed receipts for a vehicle escrow (2026-12-26)
+- **Result:** 3 of 3 made-up sales and 10 of 10 events verify offline. An edited event or signature is refused in 20 of 20 tries each. 4 of 4 demo keys must sign; 2 or 3 are refused.
+- **Size:** a proof is 602 or 650 bytes and takes about 0.14 ms to check.
+- **Limit:** the receipt shows that the 4 demo keys signed the events. It does not prove that Solana ran them. The keys and sales are made up.
+- **Next target:** receipts from a public Solana test network. 313 tests pass at `d164314`. Results: [results/escrow_receipt.json](results/escrow_receipt.json).
+
 ## Build and test
 ```bash
 cd nimbus-core && ./build_and_test.sh          # build, tests, benchmarks, fmt, clippy
