@@ -396,7 +396,13 @@ fn a_silent_replica_is_dropped_by_timeout_or_in_flight_cap() {
 }
 
 fn a_silent_replica_is_dropped_by_timeout_or_in_flight_cap_in(polled: bool) {
-    for (need, timeout_ms, cap) in [(1usize, 100u64, 1024usize), (2, 100, 1024), (1, 60_000, 10)] {
+    // With need 1 the healthy replica must stay live, so its limit is long enough for a slow CI machine. With need 2 the
+    // engine must fail either way, so a short limit is safe.
+    for (need, timeout_ms, cap) in [
+        (1usize, 2_000u64, 1024usize),
+        (2, 100, 1024),
+        (1, 60_000, 10),
+    ] {
         let (de, d0) = (dir("e4"), dir("s0"));
         let (a0, _h0) = spawn_m(polled, &d0, 0, server_auth(0, &operator()));
         let quiet = silent(1);
