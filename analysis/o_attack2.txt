@@ -1,0 +1,5 @@
+attack2 b=0 p99=0.999 mean=0.889
+attack2 b=2 p99=1.094 mean=0.933
+attack2 b=4 p99=1.452 mean=1.063
+attack2 b=5 p99=2.003 mean=1.776
+attack2 b=6 p99=2.154 mean=1.863

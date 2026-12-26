@@ -1,0 +1,359 @@
+{
+ "note": "nimbus-core v0.9 repl-bench, 3 runs x 2000 slots of 8 signed orders, slot 500 us, latency mode on a spin pool (1 worker), 2 journal replicas both required behind an emulated pipelined link, journals on tmpfs; 4-vCPU cloud VM. Latency = release time - slot close.",
+ "runs": [
+  {
+   "slots": 2000,
+   "entries_per_slot": 8,
+   "slot_us": 500,
+   "spin_workers": 1,
+   "replicas": 2,
+   "need": 2,
+   "rows": [
+    {
+     "rtt_us": 0,
+     "achieved_rtt_us": 0.0,
+     "design": "blocking",
+     "p50_ms": 0.3809,
+     "p99_ms": 4.7725,
+     "max_start_lag_ms": 4.7331,
+     "stable": true
+    },
+    {
+     "rtt_us": 0,
+     "achieved_rtt_us": 28.3,
+     "design": "windowed",
+     "p50_ms": 0.4367,
+     "p99_ms": 34.8277,
+     "max_start_lag_ms": 36.2416,
+     "stable": true
+    },
+    {
+     "rtt_us": 100,
+     "achieved_rtt_us": 185.4,
+     "design": "blocking",
+     "p50_ms": 91.8656,
+     "p99_ms": 204.3374,
+     "max_start_lag_ms": 205.8215,
+     "stable": false
+    },
+    {
+     "rtt_us": 100,
+     "achieved_rtt_us": 219.2,
+     "design": "windowed",
+     "p50_ms": 0.9065,
+     "p99_ms": 4.6492,
+     "max_start_lag_ms": 5.5375,
+     "stable": true
+    },
+    {
+     "rtt_us": 200,
+     "achieved_rtt_us": 302.4,
+     "design": "blocking",
+     "p50_ms": 266.63,
+     "p99_ms": 515.998,
+     "max_start_lag_ms": 521.7362,
+     "stable": false
+    },
+    {
+     "rtt_us": 200,
+     "achieved_rtt_us": 301.2,
+     "design": "windowed",
+     "p50_ms": 0.8967,
+     "p99_ms": 7.8267,
+     "max_start_lag_ms": 7.2054,
+     "stable": true
+    },
+    {
+     "rtt_us": 300,
+     "achieved_rtt_us": 402.6,
+     "design": "blocking",
+     "p50_ms": 371.2614,
+     "p99_ms": 751.5718,
+     "max_start_lag_ms": 757.4771,
+     "stable": false
+    },
+    {
+     "rtt_us": 300,
+     "achieved_rtt_us": 451.3,
+     "design": "windowed",
+     "p50_ms": 10.1766,
+     "p99_ms": 40.4124,
+     "max_start_lag_ms": 39.5374,
+     "stable": true
+    },
+    {
+     "rtt_us": 500,
+     "achieved_rtt_us": 620.6,
+     "design": "blocking",
+     "p50_ms": 607.4674,
+     "p99_ms": 1228.117,
+     "max_start_lag_ms": 1240.52,
+     "stable": false
+    },
+    {
+     "rtt_us": 500,
+     "achieved_rtt_us": 644.4,
+     "design": "windowed",
+     "p50_ms": 4.7451,
+     "p99_ms": 26.5073,
+     "max_start_lag_ms": 26.4191,
+     "stable": true
+    },
+    {
+     "rtt_us": 800,
+     "achieved_rtt_us": 931.5,
+     "design": "blocking",
+     "p50_ms": 932.5759,
+     "p99_ms": 1851.9382,
+     "max_start_lag_ms": 1868.6499,
+     "stable": false
+    },
+    {
+     "rtt_us": 800,
+     "achieved_rtt_us": 927.2,
+     "design": "windowed",
+     "p50_ms": 1.5502,
+     "p99_ms": 8.0696,
+     "max_start_lag_ms": 6.7149,
+     "stable": true
+    }
+   ]
+  },
+  {
+   "slots": 2000,
+   "entries_per_slot": 8,
+   "slot_us": 500,
+   "spin_workers": 1,
+   "replicas": 2,
+   "need": 2,
+   "rows": [
+    {
+     "rtt_us": 0,
+     "achieved_rtt_us": 0.0,
+     "design": "blocking",
+     "p50_ms": 0.7243,
+     "p99_ms": 46.4462,
+     "max_start_lag_ms": 47.1722,
+     "stable": true
+    },
+    {
+     "rtt_us": 0,
+     "achieved_rtt_us": 40.4,
+     "design": "windowed",
+     "p50_ms": 3.0848,
+     "p99_ms": 35.0891,
+     "max_start_lag_ms": 35.6116,
+     "stable": true
+    },
+    {
+     "rtt_us": 100,
+     "achieved_rtt_us": 188.4,
+     "design": "blocking",
+     "p50_ms": 113.4882,
+     "p99_ms": 249.4033,
+     "max_start_lag_ms": 251.816,
+     "stable": false
+    },
+    {
+     "rtt_us": 100,
+     "achieved_rtt_us": 203.8,
+     "design": "windowed",
+     "p50_ms": 0.9052,
+     "p99_ms": 12.3811,
+     "max_start_lag_ms": 13.6867,
+     "stable": false
+    },
+    {
+     "rtt_us": 200,
+     "achieved_rtt_us": 307.4,
+     "design": "blocking",
+     "p50_ms": 250.4562,
+     "p99_ms": 516.2278,
+     "max_start_lag_ms": 519.371,
+     "stable": false
+    },
+    {
+     "rtt_us": 200,
+     "achieved_rtt_us": 309.7,
+     "design": "windowed",
+     "p50_ms": 0.9802,
+     "p99_ms": 5.8097,
+     "max_start_lag_ms": 5.3584,
+     "stable": true
+    },
+    {
+     "rtt_us": 300,
+     "achieved_rtt_us": 419.3,
+     "design": "blocking",
+     "p50_ms": 443.7187,
+     "p99_ms": 885.9356,
+     "max_start_lag_ms": 892.3713,
+     "stable": false
+    },
+    {
+     "rtt_us": 300,
+     "achieved_rtt_us": 426.1,
+     "design": "windowed",
+     "p50_ms": 4.1417,
+     "p99_ms": 30.2341,
+     "max_start_lag_ms": 29.5847,
+     "stable": false
+    },
+    {
+     "rtt_us": 500,
+     "achieved_rtt_us": 621.8,
+     "design": "blocking",
+     "p50_ms": 599.6201,
+     "p99_ms": 1263.9833,
+     "max_start_lag_ms": 1275.1054,
+     "stable": false
+    },
+    {
+     "rtt_us": 500,
+     "achieved_rtt_us": 621.9,
+     "design": "windowed",
+     "p50_ms": 1.3542,
+     "p99_ms": 8.2182,
+     "max_start_lag_ms": 7.7881,
+     "stable": true
+    },
+    {
+     "rtt_us": 800,
+     "achieved_rtt_us": 922.2,
+     "design": "blocking",
+     "p50_ms": 925.6764,
+     "p99_ms": 1810.7105,
+     "max_start_lag_ms": 1828.8233,
+     "stable": false
+    },
+    {
+     "rtt_us": 800,
+     "achieved_rtt_us": 910.6,
+     "design": "windowed",
+     "p50_ms": 1.3841,
+     "p99_ms": 8.9898,
+     "max_start_lag_ms": 7.8495,
+     "stable": true
+    }
+   ]
+  },
+  {
+   "slots": 2000,
+   "entries_per_slot": 8,
+   "slot_us": 500,
+   "spin_workers": 1,
+   "replicas": 2,
+   "need": 2,
+   "rows": [
+    {
+     "rtt_us": 0,
+     "achieved_rtt_us": 0.0,
+     "design": "blocking",
+     "p50_ms": 0.3704,
+     "p99_ms": 2.4895,
+     "max_start_lag_ms": 5.7487,
+     "stable": true
+    },
+    {
+     "rtt_us": 0,
+     "achieved_rtt_us": 33.1,
+     "design": "windowed",
+     "p50_ms": 0.4025,
+     "p99_ms": 5.411,
+     "max_start_lag_ms": 5.5729,
+     "stable": true
+    },
+    {
+     "rtt_us": 100,
+     "achieved_rtt_us": 188.0,
+     "design": "blocking",
+     "p50_ms": 145.222,
+     "p99_ms": 262.6233,
+     "max_start_lag_ms": 263.1435,
+     "stable": false
+    },
+    {
+     "rtt_us": 100,
+     "achieved_rtt_us": 214.0,
+     "design": "windowed",
+     "p50_ms": 2.3127,
+     "p99_ms": 21.7951,
+     "max_start_lag_ms": 21.7491,
+     "stable": true
+    },
+    {
+     "rtt_us": 200,
+     "achieved_rtt_us": 310.5,
+     "design": "blocking",
+     "p50_ms": 300.7077,
+     "p99_ms": 561.6964,
+     "max_start_lag_ms": 567.0793,
+     "stable": false
+    },
+    {
+     "rtt_us": 200,
+     "achieved_rtt_us": 297.5,
+     "design": "windowed",
+     "p50_ms": 0.9119,
+     "p99_ms": 7.7409,
+     "max_start_lag_ms": 7.068,
+     "stable": true
+    },
+    {
+     "rtt_us": 300,
+     "achieved_rtt_us": 431.5,
+     "design": "blocking",
+     "p50_ms": 502.145,
+     "p99_ms": 1040.7701,
+     "max_start_lag_ms": 1057.3773,
+     "stable": false
+    },
+    {
+     "rtt_us": 300,
+     "achieved_rtt_us": 442.3,
+     "design": "windowed",
+     "p50_ms": 1.4814,
+     "p99_ms": 10.5623,
+     "max_start_lag_ms": 11.2001,
+     "stable": true
+    },
+    {
+     "rtt_us": 500,
+     "achieved_rtt_us": 614.4,
+     "design": "blocking",
+     "p50_ms": 599.5207,
+     "p99_ms": 1172.9684,
+     "max_start_lag_ms": 1184.7235,
+     "stable": false
+    },
+    {
+     "rtt_us": 500,
+     "achieved_rtt_us": 635.5,
+     "design": "windowed",
+     "p50_ms": 1.2956,
+     "p99_ms": 3.2239,
+     "max_start_lag_ms": 3.2373,
+     "stable": true
+    },
+    {
+     "rtt_us": 800,
+     "achieved_rtt_us": 918.3,
+     "design": "blocking",
+     "p50_ms": 890.9288,
+     "p99_ms": 1763.907,
+     "max_start_lag_ms": 1779.5663,
+     "stable": false
+    },
+    {
+     "rtt_us": 800,
+     "achieved_rtt_us": 941.1,
+     "design": "windowed",
+     "p50_ms": 1.4309,
+     "p99_ms": 14.1567,
+     "max_start_lag_ms": 14.7894,
+     "stable": true
+    }
+   ]
+  }
+ ]
+}

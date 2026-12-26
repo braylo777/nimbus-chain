@@ -1,0 +1,1 @@
+ci seed=3 oneway=0.3135 km=62.7 floor=0.385 p99=1.004 mean=0.891

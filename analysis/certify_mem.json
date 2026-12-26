@@ -1,0 +1,55 @@
+{
+ "note": "nimbus-core v0.15 certify-mem, 4-vCPU Linux VM: the engine ships 200,000 slots of one IOC order each to a certifier attached as its replica (engine fsync off; the certifier fsyncs its journal and signing records), and the certifier co-signs every checkpoint. Resident-set growth between slot 50,000 and 200,000, each mode in its own process, 3 runs. 'retain' = open_retaining with W = 1,024. Run 3's retain value (359 B/slot) was not reproduced: the certifier's maps hold at most W entries (tested), and a 400,000-slot MEM_TRACE run of the retain mode grew 0.3 B/slot (trace, resident kB by slot); the cause of that one run's growth is not identified.",
+ "unbounded_bytes_per_slot": 472.4,
+ "runs": [
+  {
+   "engine": 0.0,
+   "unbounded": 472.4,
+   "retain": 0.1
+  },
+  {
+   "engine": 0.0,
+   "unbounded": 472.4,
+   "retain": 1.0
+  },
+  {
+   "engine": 0.0,
+   "unbounded": 472.4,
+   "retain": 359.3
+  }
+ ],
+ "trace": [
+  [
+   50000,
+   3964
+  ],
+  [
+   100000,
+   3988
+  ],
+  [
+   150000,
+   4000
+  ],
+  [
+   200000,
+   4012
+  ],
+  [
+   250000,
+   4032
+  ],
+  [
+   300000,
+   4032
+  ],
+  [
+   350000,
+   4044
+  ],
+  [
+   400000,
+   4064
+  ]
+ ]
+}

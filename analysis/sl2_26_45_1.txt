@@ -1,0 +1,2 @@
+n=26 q=21 cores=5 stall=1.0 skip fb=True K=3 b=4 D=45.0 dskip=0.4 seed=1 incl_p99=0.780 order_p50=0.660 order_p99=1.001 order_p99.9=1.563 P(order<=1)=98.99% spurious_skip=0.00%
+n=26 stall=1.0 fallback-rate K=3 b=4 D=45.0 dskip=0.4: instances 90138, fast 99.509%, slow fallback 0.491%, timeout 0.0000%

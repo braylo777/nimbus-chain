@@ -29,6 +29,7 @@
 - [`nimbus-core/fuzz/`](nimbus-core/fuzz): 4 cargo-fuzz targets — order decode, match engine, journal replay, light-client verify — run 30 min each nightly.
 - [`docs/dissertation/`](docs/dissertation): the dissertation ([Markdown](docs/dissertation/nimbus-dissertation.md) · [PDF](docs/dissertation/nimbus-dissertation.pdf)), 13 chapters, with 6 figures in [`docs/img/`](docs/img).
 - [`demo/`](demo): the WASM light-client verifier (plain C ABI, no npm) and the tape generator.
+- [`analysis/`](analysis): the Monte Carlo scripts, their inputs and their saved output for the numbers the whitepaper cites. See its [README](analysis/README.md).
 - [`results/`](results): benchmark JSON per machine (laptop + cloud VM); the numbers above are generated from it.
 - [`nimbus-local-chain/`](nimbus-local-chain): `NimbusToken` Solidity contract on a local Hardhat chain (chainId 31337).
 - [`whitepaper/`](whitepaper): NIMBUS whitepaper, Working Draft V3 ([PDF](whitepaper/nimbus-whitepaper-v3.pdf) · [Markdown](whitepaper/nimbus-whitepaper-v3.md)).

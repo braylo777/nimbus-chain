@@ -1,0 +1,3 @@
+k = 16: head collision after 348 journals on average (birthday 321); extractor returned a genuine H_k collision in 12/12
+k = 20: head collision after 1,489 journals on average (birthday 1,283); extractor returned a genuine H_k collision in 12/12
+k = 24: head collision after 5,130 journals on average (birthday 5,134); extractor returned a genuine H_k collision in 12/12

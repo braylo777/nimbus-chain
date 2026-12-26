@@ -1,0 +1,1 @@
+geo disk R=51.4 km diameter=102.9 km p99=1.020 mean=0.751

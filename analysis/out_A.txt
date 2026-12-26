@@ -1,0 +1,4 @@
+A f  E[delay] MC/exact  p99 slots MC/exact  p99 @32ms
+A 0.10 1.110/1.111 2/2 64ms
+A 0.20 1.249/1.250 3/3 96ms
+A 0.33 1.501/1.500 5/5 160ms

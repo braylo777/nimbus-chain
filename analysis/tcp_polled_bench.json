@@ -1,0 +1,223 @@
+{
+ "note": "nimbus-core v0.11 tcp-bench on a 4-vCPU VM, loopback TCP, HMAC or Ed25519 links, all replicas required, windowed. Config A: 1 replica, 0.5 ms slots, spin pool 1 worker. Config B: 2 replicas, 1 ms slots, no spin pool (keeps spinning threads <= cores: engine, I/O poller, 2 replica servers). 1,500 slots of 8 signed orders per run, 3 runs each. Latency = release time - slot close.",
+ "A": [
+  {
+   "slots": 1500,
+   "entries_per_slot": 8,
+   "slot_us": 500,
+   "spin_workers": 1,
+   "rows": [
+    {
+     "auth": "none",
+     "replicas": 0,
+     "p50_ms": 0.3114,
+     "p99_ms": 33.239,
+     "stable": true
+    },
+    {
+     "auth": "signatures",
+     "replicas": 1,
+     "p50_ms": 3.4161,
+     "p99_ms": 32.9065,
+     "stable": true
+    },
+    {
+     "auth": "mac",
+     "replicas": 1,
+     "p50_ms": 0.738,
+     "p99_ms": 5.9057,
+     "stable": true
+    },
+    {
+     "auth": "mac-polled",
+     "replicas": 1,
+     "p50_ms": 0.2316,
+     "p99_ms": 7.2547,
+     "stable": true
+    }
+   ]
+  },
+  {
+   "slots": 1500,
+   "entries_per_slot": 8,
+   "slot_us": 500,
+   "spin_workers": 1,
+   "rows": [
+    {
+     "auth": "none",
+     "replicas": 0,
+     "p50_ms": 0.2682,
+     "p99_ms": 4.6267,
+     "stable": true
+    },
+    {
+     "auth": "signatures",
+     "replicas": 1,
+     "p50_ms": 0.7735,
+     "p99_ms": 10.3345,
+     "stable": true
+    },
+    {
+     "auth": "mac",
+     "replicas": 1,
+     "p50_ms": 0.7238,
+     "p99_ms": 2.8928,
+     "stable": true
+    },
+    {
+     "auth": "mac-polled",
+     "replicas": 1,
+     "p50_ms": 0.2391,
+     "p99_ms": 5.5169,
+     "stable": true
+    }
+   ]
+  },
+  {
+   "slots": 1500,
+   "entries_per_slot": 8,
+   "slot_us": 500,
+   "spin_workers": 1,
+   "rows": [
+    {
+     "auth": "none",
+     "replicas": 0,
+     "p50_ms": 0.2836,
+     "p99_ms": 3.3296,
+     "stable": true
+    },
+    {
+     "auth": "signatures",
+     "replicas": 1,
+     "p50_ms": 0.7862,
+     "p99_ms": 2.342,
+     "stable": true
+    },
+    {
+     "auth": "mac",
+     "replicas": 1,
+     "p50_ms": 0.7687,
+     "p99_ms": 8.9363,
+     "stable": true
+    },
+    {
+     "auth": "mac-polled",
+     "replicas": 1,
+     "p50_ms": 0.2988,
+     "p99_ms": 5.5209,
+     "stable": true
+    }
+   ]
+  }
+ ],
+ "B": [
+  {
+   "slots": 1500,
+   "entries_per_slot": 8,
+   "slot_us": 1000,
+   "spin_workers": 0,
+   "rows": [
+    {
+     "auth": "none",
+     "replicas": 0,
+     "p50_ms": 0.4163,
+     "p99_ms": 5.0295,
+     "stable": true
+    },
+    {
+     "auth": "signatures",
+     "replicas": 2,
+     "p50_ms": 1.4355,
+     "p99_ms": 3.2136,
+     "stable": true
+    },
+    {
+     "auth": "mac",
+     "replicas": 2,
+     "p50_ms": 1.3615,
+     "p99_ms": 2.5352,
+     "stable": true
+    },
+    {
+     "auth": "mac-polled",
+     "replicas": 2,
+     "p50_ms": 0.6419,
+     "p99_ms": 8.8734,
+     "stable": true
+    }
+   ]
+  },
+  {
+   "slots": 1500,
+   "entries_per_slot": 8,
+   "slot_us": 1000,
+   "spin_workers": 0,
+   "rows": [
+    {
+     "auth": "none",
+     "replicas": 0,
+     "p50_ms": 0.4347,
+     "p99_ms": 2.5506,
+     "stable": true
+    },
+    {
+     "auth": "signatures",
+     "replicas": 2,
+     "p50_ms": 1.4931,
+     "p99_ms": 3.5905,
+     "stable": true
+    },
+    {
+     "auth": "mac",
+     "replicas": 2,
+     "p50_ms": 1.3617,
+     "p99_ms": 2.1659,
+     "stable": true
+    },
+    {
+     "auth": "mac-polled",
+     "replicas": 2,
+     "p50_ms": 0.5483,
+     "p99_ms": 87.4348,
+     "stable": true
+    }
+   ]
+  },
+  {
+   "slots": 1500,
+   "entries_per_slot": 8,
+   "slot_us": 1000,
+   "spin_workers": 0,
+   "rows": [
+    {
+     "auth": "none",
+     "replicas": 0,
+     "p50_ms": 0.4371,
+     "p99_ms": 2.5093,
+     "stable": true
+    },
+    {
+     "auth": "signatures",
+     "replicas": 2,
+     "p50_ms": 1.4811,
+     "p99_ms": 3.584,
+     "stable": true
+    },
+    {
+     "auth": "mac",
+     "replicas": 2,
+     "p50_ms": 1.3661,
+     "p99_ms": 3.3252,
+     "stable": true
+    },
+    {
+     "auth": "mac-polled",
+     "replicas": 2,
+     "p50_ms": 0.407,
+     "p99_ms": 3.7796,
+     "stable": true
+    }
+   ]
+  }
+ ]
+}

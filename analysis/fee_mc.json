@@ -1,0 +1,234 @@
+{
+ "note": "Monte Carlo and exact checks of the engine's fee rule (nimbus-match, v0.12), in exact integer arithmetic.\n\nRule: a fill of notional n charges \u2308n\u00b7b/10\u2074\u2309 (b the rate in basis points); a bid for r lots at p locks\nL(p, r) = p\u00b7r + \u2308p\u00b7r\u00b7B/10\u2074\u2309 + r, B the larger rate. Reported:\n 1. rounding: overcharge e = \u2308x\u2309 \u2212 x, x = n\u00b7b/10\u2074, per fill \u2014 mean and maximum, absolute (quote units) and relative to\n    the exact fee, by notional size;\n 2. splitting: \u03a3\u2308n_i\u00b7b/10\u2074\u2309 \u2265 \u2308\u03a3 n_i\u00b7b/10\u2074\u2309 for every split (ceiling is superadditive), checked on random splits \u2014 no\n    order can lower its fee by trading in pieces; with floor rounding the same splits would (counted);\n 3. lock coverage: for every r, q \u2264 r and fill price p' \u2264 p, L(p, r) \u2212 L(p, r \u2212 q) \u2265 p'\u00b7q + \u2308p'\u00b7q\u00b7b/10\u2074\u2309 (b \u2264 B),\n    checked exhaustively on a grid and randomly at large magnitudes;\n 4. capital overhead of the fee reserve: L(p, r)/(p\u00b7r) \u2212 1, by price.",
+ "rounding": [
+  {
+   "bps": 2,
+   "notional_from": 100,
+   "mean_overcharge_units": 0.8901,
+   "mean_relative": 11.814838860140323,
+   "max_relative": 49.0
+  },
+  {
+   "bps": 2,
+   "notional_from": 1000,
+   "mean_overcharge_units": 0.455,
+   "mean_relative": 0.6637758674575224,
+   "max_relative": 4.0
+  },
+  {
+   "bps": 2,
+   "notional_from": 10000,
+   "mean_overcharge_units": 0.4991,
+   "mean_relative": 0.06580913211452773,
+   "max_relative": 0.4998500149985002
+  },
+  {
+   "bps": 2,
+   "notional_from": 100000,
+   "mean_overcharge_units": 0.4998,
+   "mean_relative": 0.006416956422924737,
+   "max_relative": 0.04994750262486869
+  },
+  {
+   "bps": 2,
+   "notional_from": 1000000,
+   "mean_overcharge_units": 0.4991,
+   "mean_relative": 0.0006398554072474852,
+   "max_relative": 0.004964826231081887
+  },
+  {
+   "bps": 2,
+   "notional_from": 100000000,
+   "mean_overcharge_units": 0.5007,
+   "mean_relative": 6.408516119529657e-06,
+   "max_relative": 4.9721335600184775e-05
+  },
+  {
+   "bps": 5,
+   "notional_from": 100,
+   "mean_overcharge_units": 0.7248,
+   "mean_relative": 4.114502096536076,
+   "max_relative": 18.999999999999996
+  },
+  {
+   "bps": 5,
+   "notional_from": 1000,
+   "mean_overcharge_units": 0.4732,
+   "mean_relative": 0.23682940639903968,
+   "max_relative": 1.0
+  },
+  {
+   "bps": 5,
+   "notional_from": 10000,
+   "mean_overcharge_units": 0.4995,
+   "mean_relative": 0.025902234179301094,
+   "max_relative": 0.19988001199880018
+  },
+  {
+   "bps": 5,
+   "notional_from": 100000,
+   "mean_overcharge_units": 0.4998,
+   "mean_relative": 0.002552073890787361,
+   "max_relative": 0.019959201631934674
+  },
+  {
+   "bps": 5,
+   "notional_from": 1000000,
+   "mean_overcharge_units": 0.5017,
+   "mean_relative": 0.00025644963283904057,
+   "max_relative": 0.0019791568494203944
+  },
+  {
+   "bps": 5,
+   "notional_from": 100000000,
+   "mean_overcharge_units": 0.4997,
+   "mean_relative": 2.554165030148921e-06,
+   "max_relative": 1.9952042563162147e-05
+  },
+  {
+   "bps": 10,
+   "notional_from": 100,
+   "mean_overcharge_units": 0.4509,
+   "mean_relative": 1.5665446798778946,
+   "max_relative": 9.0
+  },
+  {
+   "bps": 10,
+   "notional_from": 1000,
+   "mean_overcharge_units": 0.4989,
+   "mean_relative": 0.13591054480566914,
+   "max_relative": 0.9980019980019982
+  },
+  {
+   "bps": 10,
+   "notional_from": 10000,
+   "mean_overcharge_units": 0.4998,
+   "mean_relative": 0.012909552638049611,
+   "max_relative": 0.09989001099890017
+  },
+  {
+   "bps": 10,
+   "notional_from": 100000,
+   "mean_overcharge_units": 0.5001,
+   "mean_relative": 0.0012785302936637538,
+   "max_relative": 0.00996970090897273
+  },
+  {
+   "bps": 10,
+   "notional_from": 1000000,
+   "mean_overcharge_units": 0.5005,
+   "mean_relative": 0.00012850582530742082,
+   "max_relative": 0.000996010971075825
+  },
+  {
+   "bps": 10,
+   "notional_from": 100000000,
+   "mean_overcharge_units": 0.4983,
+   "mean_relative": 1.2737913380879287e-06,
+   "max_relative": 9.97135346926053e-06
+  },
+  {
+   "bps": 25,
+   "notional_from": 100,
+   "mean_overcharge_units": 0.5145,
+   "mean_relative": 0.5335192602168438,
+   "max_relative": 3.0
+  },
+  {
+   "bps": 25,
+   "notional_from": 1000,
+   "mean_overcharge_units": 0.4929,
+   "mean_relative": 0.05013064622641145,
+   "max_relative": 0.3322231473771857
+  },
+  {
+   "bps": 25,
+   "notional_from": 10000,
+   "mean_overcharge_units": 0.4996,
+   "mean_relative": 0.005127261410640924,
+   "max_relative": 0.03989601039896005
+  },
+  {
+   "bps": 25,
+   "notional_from": 100000,
+   "mean_overcharge_units": 0.4987,
+   "mean_relative": 0.0005098034675844399,
+   "max_relative": 0.003979920401591987
+  },
+  {
+   "bps": 25,
+   "notional_from": 1000000,
+   "mean_overcharge_units": 0.4992,
+   "mean_relative": 5.105160426702758e-05,
+   "max_relative": 0.0003974099627390592
+  },
+  {
+   "bps": 25,
+   "notional_from": 100000000,
+   "mean_overcharge_units": 0.4988,
+   "mean_relative": 5.117195594614579e-07,
+   "max_relative": 3.976860413416156e-06
+  }
+ ],
+ "splitting": {
+  "trials": 200000,
+  "ceil_cheaper_by_splitting": 0,
+  "floor_cheaper_by_splitting": 192481
+ },
+ "lock_coverage": {
+  "checked": 896700,
+  "violations": 0
+ },
+ "reserve_overhead": [
+  {
+   "B_bps": 5,
+   "price_ticks": 10,
+   "overhead": 0.10050000000000003
+  },
+  {
+   "B_bps": 5,
+   "price_ticks": 100,
+   "overhead": 0.010499999999999954
+  },
+  {
+   "B_bps": 5,
+   "price_ticks": 1000,
+   "overhead": 0.0015000000000000568
+  },
+  {
+   "B_bps": 5,
+   "price_ticks": 10000,
+   "overhead": 0.0005999999999999339
+  },
+  {
+   "B_bps": 5,
+   "price_ticks": 100000,
+   "overhead": 0.0005100000000000104
+  },
+  {
+   "B_bps": 25,
+   "price_ticks": 10,
+   "overhead": 0.10250000000000004
+  },
+  {
+   "B_bps": 25,
+   "price_ticks": 100,
+   "overhead": 0.012499999999999956
+  },
+  {
+   "B_bps": 25,
+   "price_ticks": 1000,
+   "overhead": 0.0035000000000000586
+  },
+  {
+   "B_bps": 25,
+   "price_ticks": 10000,
+   "overhead": 0.0025999999999999357
+  },
+  {
+   "B_bps": 25,
+   "price_ticks": 100000,
+   "overhead": 0.0025100000000000122
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "note": "Monte Carlo and exact checks of the maker rebate (nimbus-match, v0.14), in exact integer arithmetic.\n\nRule: with maker fee 0, taker rate t and rebate rate \u03c1 \u2264 t (basis points), a fill of notional n charges the taker\n\u2308n\u00b7t/10\u2074\u2309, pays the maker \u230an\u00b7\u03c1/10\u2074\u230b and credits the collector the difference. Reported:\n 1. formula: the engine's overflow-free form (n div 10\u2074)\u00b7\u03c1 + ((n mod 10\u2074)\u00b7\u03c1) div 10\u2074 equals \u230an\u00b7\u03c1/10\u2074\u230b (random n < 2\u00b9\u00b2\u2078);\n 2. collector take \u2308n\u00b7t/10\u2074\u2309 \u2212 \u230an\u00b7\u03c1/10\u2074\u230b \u2265 0 for every \u03c1 \u2264 t: exhaustive on a grid, random at large n; its excess over\n    the exact spread n\u00b7(t \u2212 \u03c1)/10\u2074 lies in [0, 2) and its mean is reported;\n 3. splitting: \u03a3\u230an_i\u00b7\u03c1/10\u2074\u230b \u2264 \u230a\u03a3n_i\u00b7\u03c1/10\u2074\u230b (floor is subadditive), so a maker never earns more rebate by being filled\n    in pieces; the mean amount forfeited by splitting is reported;\n 4. conservation: random fill sequences between a taker, a maker and the collector, both sides, leave total quote\n    unchanged and the collector never negative.",
+ "formula": {
+  "checked": 1000000,
+  "mismatches": 0
+ },
+ "collector_take": {
+  "checked": 5904478,
+  "violations": 0,
+  "mean_excess_units": 0.9828,
+  "max_excess_units": 1.9832
+ },
+ "splitting": {
+  "violations": 0,
+  "by_rate": [
+   {
+    "rebate_bps": 1,
+    "splits": 100000,
+    "mean_forfeited_units": 5.002
+   },
+   {
+    "rebate_bps": 2,
+    "splits": 100000,
+    "mean_forfeited_units": 5.001
+   },
+   {
+    "rebate_bps": 5,
+    "splits": 100000,
+    "mean_forfeited_units": 4.999
+   },
+   {
+    "rebate_bps": 10,
+    "splits": 100000,
+    "mean_forfeited_units": 5.012
+   },
+   {
+    "rebate_bps": 25,
+    "splits": 100000,
+    "mean_forfeited_units": 4.981
+   }
+  ]
+ },
+ "conservation": {
+  "sequences": 20000,
+  "fills": 309666,
+  "violations": 0
+ }
+}

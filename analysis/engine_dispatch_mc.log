@@ -1,0 +1,18 @@
+{'dispatch': 'ideal (engine_mc)', 'dispatch_us': 0.0, 'flush_us': 50.0, 'k': 4, 'max_lambda_per_ms': 68.0}
+{'dispatch': 'ideal (engine_mc)', 'dispatch_us': 0.0, 'flush_us': 50.0, 'k': 16, 'max_lambda_per_ms': 220.0}
+{'dispatch': 'ideal (engine_mc)', 'dispatch_us': 0.0, 'flush_us': 50.0, 'k': 64, 'max_lambda_per_ms': 351.0}
+{'dispatch': 'ideal (engine_mc)', 'dispatch_us': 0.0, 'flush_us': 20.0, 'k': 4, 'max_lambda_per_ms': 70.0}
+{'dispatch': 'ideal (engine_mc)', 'dispatch_us': 0.0, 'flush_us': 20.0, 'k': 16, 'max_lambda_per_ms': 220.0}
+{'dispatch': 'ideal (engine_mc)', 'dispatch_us': 0.0, 'flush_us': 20.0, 'k': 64, 'max_lambda_per_ms': 351.0}
+{'dispatch': 'spin pool, measured dispatch', 'dispatch_us': 63.7, 'flush_us': 50.0, 'k': 4, 'max_lambda_per_ms': 43.0}
+{'dispatch': 'spin pool, measured dispatch', 'dispatch_us': 63.7, 'flush_us': 50.0, 'k': 16, 'max_lambda_per_ms': 121.0}
+{'dispatch': 'spin pool, measured dispatch', 'dispatch_us': 63.7, 'flush_us': 50.0, 'k': 64, 'max_lambda_per_ms': 279.0}
+{'dispatch': 'spin pool, measured dispatch', 'dispatch_us': 63.7, 'flush_us': 20.0, 'k': 4, 'max_lambda_per_ms': 43.0}
+{'dispatch': 'spin pool, measured dispatch', 'dispatch_us': 63.7, 'flush_us': 20.0, 'k': 16, 'max_lambda_per_ms': 121.0}
+{'dispatch': 'spin pool, measured dispatch', 'dispatch_us': 63.7, 'flush_us': 20.0, 'k': 64, 'max_lambda_per_ms': 279.0}
+{'dispatch': 'rayon, measured dispatch', 'dispatch_us': 364.9, 'flush_us': 50.0, 'k': 4, 'max_lambda_per_ms': 0.0}
+{'dispatch': 'rayon, measured dispatch', 'dispatch_us': 364.9, 'flush_us': 50.0, 'k': 16, 'max_lambda_per_ms': 0.0}
+{'dispatch': 'rayon, measured dispatch', 'dispatch_us': 364.9, 'flush_us': 50.0, 'k': 64, 'max_lambda_per_ms': 0.0}
+{'dispatch': 'rayon, measured dispatch', 'dispatch_us': 364.9, 'flush_us': 20.0, 'k': 4, 'max_lambda_per_ms': 0.0}
+{'dispatch': 'rayon, measured dispatch', 'dispatch_us': 364.9, 'flush_us': 20.0, 'k': 16, 'max_lambda_per_ms': 0.0}
+{'dispatch': 'rayon, measured dispatch', 'dispatch_us': 364.9, 'flush_us': 20.0, 'k': 64, 'max_lambda_per_ms': 0.0}

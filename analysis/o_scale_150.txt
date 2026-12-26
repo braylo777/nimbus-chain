@@ -1,0 +1,1 @@
+scale n=150 cores=8 floor=1.163 oneway=None km=infeasible

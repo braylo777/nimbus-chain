@@ -1,0 +1,22 @@
+{
+ "code_vectors": 16,
+ "journal_records": 3,
+ "random_inputs": 250000,
+ "distinct": 250000,
+ "shared_layouts": {
+  "0x9": [],
+  "0xa": [],
+  "0xb": [],
+  "0xc": [],
+  "0xd": [
+   "0xa",
+   "0xc",
+   "0xe"
+  ],
+  "0xe": [],
+  "0xf": [],
+  "0x10": [],
+  "0x11": [],
+  "0x12": []
+ }
+}

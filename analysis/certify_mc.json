@@ -1,0 +1,125 @@
+{
+ "note": "Certificate availability: n certifiers, quorum q = floor(2n/3) + 1 (the smallest q with 3q > 2n), each unavailable\nindependently with probability u at the moment a checkpoint is to be certified. Exact binomial probability that fewer\nthan q are available, checked by Monte Carlo (10^6 trials), and the largest number of crashed or refusing\ncertifiers tolerated (n - q).",
+ "rows": [
+  {
+   "n": 4,
+   "q": 3,
+   "tolerated": 1,
+   "u": 0.01,
+   "p_no_certificate": 0.0005920299999999999,
+   "mc": 0.000594
+  },
+  {
+   "n": 4,
+   "q": 3,
+   "tolerated": 1,
+   "u": 0.05,
+   "p_no_certificate": 0.014018750000000003,
+   "mc": 0.014256
+  },
+  {
+   "n": 4,
+   "q": 3,
+   "tolerated": 1,
+   "u": 0.1,
+   "p_no_certificate": 0.05230000000000001,
+   "mc": 0.052561
+  },
+  {
+   "n": 7,
+   "q": 5,
+   "tolerated": 2,
+   "u": 0.01,
+   "p_no_certificate": 3.396253015e-05,
+   "mc": 3.4e-05
+  },
+  {
+   "n": 7,
+   "q": 5,
+   "tolerated": 2,
+   "u": 0.05,
+   "p_no_certificate": 0.0037570429687500003,
+   "mc": 0.003848
+  },
+  {
+   "n": 7,
+   "q": 5,
+   "tolerated": 2,
+   "u": 0.1,
+   "p_no_certificate": 0.025691500000000006,
+   "mc": 0.02576
+  },
+  {
+   "n": 10,
+   "q": 7,
+   "tolerated": 3,
+   "u": 0.01,
+   "p_no_certificate": 2.00127615694084e-06,
+   "mc": 2e-06
+  },
+  {
+   "n": 10,
+   "q": 7,
+   "tolerated": 3,
+   "u": 0.05,
+   "p_no_certificate": 0.001028497937890625,
+   "mc": 0.000994
+  },
+  {
+   "n": 10,
+   "q": 7,
+   "tolerated": 3,
+   "u": 0.1,
+   "p_no_certificate": 0.012795198400000003,
+   "mc": 0.012702
+  },
+  {
+   "n": 13,
+   "q": 9,
+   "tolerated": 4,
+   "u": 0.01,
+   "p_no_certificate": 1.2037294519127373e-07,
+   "mc": 0.0
+  },
+  {
+   "n": 13,
+   "q": 9,
+   "tolerated": 4,
+   "u": 0.05,
+   "p_no_certificate": 0.00028656911839227295,
+   "mc": 0.000267
+  },
+  {
+   "n": 13,
+   "q": 9,
+   "tolerated": 4,
+   "u": 0.1,
+   "p_no_certificate": 0.006460155959500003,
+   "mc": 0.006626
+  },
+  {
+   "n": 22,
+   "q": 15,
+   "tolerated": 7,
+   "u": 0.01,
+   "p_no_certificate": 2.8222176883905605e-11,
+   "mc": 0.0
+  },
+  {
+   "n": 22,
+   "q": 15,
+   "tolerated": 7,
+   "u": 0.05,
+   "p_no_certificate": 6.626460572950818e-06,
+   "mc": 4e-06
+  },
+  {
+   "n": 22,
+   "q": 15,
+   "tolerated": 7,
+   "u": 0.1,
+   "p_no_certificate": 0.0008786918005238273,
+   "mc": 0.000887
+  }
+ ]
+}

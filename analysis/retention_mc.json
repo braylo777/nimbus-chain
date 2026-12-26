@@ -1,0 +1,272 @@
+{
+ "note": "Certifier retention window (nimbus-bridge v0.15): how many slots W a certifier must keep so that a quorum\nco-signs every checkpoint before it is pruned, and what that costs in memory.\n\nA checkpoint is co-signed eagerly, right after release; a certificate, once assembled, verifies without the certifiers,\nso W bounds only the collection time. Certifier i's co-signature arrives X_i = 2\u00b7d/v + R_i + C_i after release:\n R \u2014 the replica's durable write: this host's measured group-commit flushes (engine_fsync_us.json, 2,000 samples),\n     body resampled, tail above the 95th percentile replaced by a Pareto tail fitted by the Hill estimator (assumed\n     shape beyond the data);\n C \u2014 Certifier::certify (operator-signature check, fsynced record, Ed25519 signature): lognormal fitted to the\n     measured p50 / p99 (certify_bench.json, median of the runs);\n d \u2014 certifier distance (fibre, v = 200 km/ms), 0 or 1,000 km.\nThe quorum is complete at T = the q-th smallest X_i of n; it misses iff T > W\u00b7\u0394. With p(t) = P(X > t),\nP(T > t) = P(Bin(n, 1 \u2212 p(t)) < q), computed exactly from p(t), which is estimated from 10\u2077 draws of X; a direct\nsimulation of n-tuples checks the formula. Memory: 472 B per retained slot (certify-mem, measured).",
+ "hill_alpha": 3.24,
+ "tail_threshold_us": 946.0,
+ "certify_lognormal": {
+  "p50_us": 248.8,
+  "p99_us": 970.6
+ },
+ "bytes_per_slot": 472.4,
+ "rows": [
+  {
+   "distance_km": 0,
+   "n": 4,
+   "q": 3,
+   "target": 1e-06,
+   "slot_ms": 0.25,
+   "W_slots": 18,
+   "window_ms": 4.5,
+   "memory_kb": 8.3
+  },
+  {
+   "distance_km": 0,
+   "n": 4,
+   "q": 3,
+   "target": 1e-06,
+   "slot_ms": 1.0,
+   "W_slots": 5,
+   "window_ms": 5.0,
+   "memory_kb": 2.3
+  },
+  {
+   "distance_km": 0,
+   "n": 4,
+   "q": 3,
+   "target": 1e-09,
+   "slot_ms": 0.25,
+   "W_slots": 51,
+   "window_ms": 12.75,
+   "memory_kb": 23.5
+  },
+  {
+   "distance_km": 0,
+   "n": 4,
+   "q": 3,
+   "target": 1e-09,
+   "slot_ms": 1.0,
+   "W_slots": 13,
+   "window_ms": 13.0,
+   "memory_kb": 6.0
+  },
+  {
+   "distance_km": 0,
+   "n": 7,
+   "q": 5,
+   "target": 1e-06,
+   "slot_ms": 0.25,
+   "W_slots": 11,
+   "window_ms": 2.75,
+   "memory_kb": 5.1
+  },
+  {
+   "distance_km": 0,
+   "n": 7,
+   "q": 5,
+   "target": 1e-06,
+   "slot_ms": 1.0,
+   "W_slots": 3,
+   "window_ms": 3.0,
+   "memory_kb": 1.4
+  },
+  {
+   "distance_km": 0,
+   "n": 7,
+   "q": 5,
+   "target": 1e-09,
+   "slot_ms": 0.25,
+   "W_slots": 20,
+   "window_ms": 5.0,
+   "memory_kb": 9.2
+  },
+  {
+   "distance_km": 0,
+   "n": 7,
+   "q": 5,
+   "target": 1e-09,
+   "slot_ms": 1.0,
+   "W_slots": 5,
+   "window_ms": 5.0,
+   "memory_kb": 2.3
+  },
+  {
+   "distance_km": 0,
+   "n": 21,
+   "q": 15,
+   "target": 1e-06,
+   "slot_ms": 0.25,
+   "W_slots": 7,
+   "window_ms": 1.75,
+   "memory_kb": 3.2
+  },
+  {
+   "distance_km": 0,
+   "n": 21,
+   "q": 15,
+   "target": 1e-06,
+   "slot_ms": 1.0,
+   "W_slots": 2,
+   "window_ms": 2.0,
+   "memory_kb": 0.9
+  },
+  {
+   "distance_km": 0,
+   "n": 21,
+   "q": 15,
+   "target": 1e-09,
+   "slot_ms": 0.25,
+   "W_slots": 9,
+   "window_ms": 2.25,
+   "memory_kb": 4.2
+  },
+  {
+   "distance_km": 0,
+   "n": 21,
+   "q": 15,
+   "target": 1e-09,
+   "slot_ms": 1.0,
+   "W_slots": 3,
+   "window_ms": 3.0,
+   "memory_kb": 1.4
+  },
+  {
+   "distance_km": 1000,
+   "n": 4,
+   "q": 3,
+   "target": 1e-06,
+   "slot_ms": 0.25,
+   "W_slots": 58,
+   "window_ms": 14.5,
+   "memory_kb": 26.8
+  },
+  {
+   "distance_km": 1000,
+   "n": 4,
+   "q": 3,
+   "target": 1e-06,
+   "slot_ms": 1.0,
+   "W_slots": 15,
+   "window_ms": 15.0,
+   "memory_kb": 6.9
+  },
+  {
+   "distance_km": 1000,
+   "n": 4,
+   "q": 3,
+   "target": 1e-09,
+   "slot_ms": 0.25,
+   "W_slots": 91,
+   "window_ms": 22.75,
+   "memory_kb": 42.0
+  },
+  {
+   "distance_km": 1000,
+   "n": 4,
+   "q": 3,
+   "target": 1e-09,
+   "slot_ms": 1.0,
+   "W_slots": 23,
+   "window_ms": 23.0,
+   "memory_kb": 10.6
+  },
+  {
+   "distance_km": 1000,
+   "n": 7,
+   "q": 5,
+   "target": 1e-06,
+   "slot_ms": 0.25,
+   "W_slots": 51,
+   "window_ms": 12.75,
+   "memory_kb": 23.5
+  },
+  {
+   "distance_km": 1000,
+   "n": 7,
+   "q": 5,
+   "target": 1e-06,
+   "slot_ms": 1.0,
+   "W_slots": 13,
+   "window_ms": 13.0,
+   "memory_kb": 6.0
+  },
+  {
+   "distance_km": 1000,
+   "n": 7,
+   "q": 5,
+   "target": 1e-09,
+   "slot_ms": 0.25,
+   "W_slots": 60,
+   "window_ms": 15.0,
+   "memory_kb": 27.7
+  },
+  {
+   "distance_km": 1000,
+   "n": 7,
+   "q": 5,
+   "target": 1e-09,
+   "slot_ms": 1.0,
+   "W_slots": 15,
+   "window_ms": 15.0,
+   "memory_kb": 6.9
+  },
+  {
+   "distance_km": 1000,
+   "n": 21,
+   "q": 15,
+   "target": 1e-06,
+   "slot_ms": 0.25,
+   "W_slots": 47,
+   "window_ms": 11.75,
+   "memory_kb": 21.7
+  },
+  {
+   "distance_km": 1000,
+   "n": 21,
+   "q": 15,
+   "target": 1e-06,
+   "slot_ms": 1.0,
+   "W_slots": 12,
+   "window_ms": 12.0,
+   "memory_kb": 5.5
+  },
+  {
+   "distance_km": 1000,
+   "n": 21,
+   "q": 15,
+   "target": 1e-09,
+   "slot_ms": 0.25,
+   "W_slots": 49,
+   "window_ms": 12.25,
+   "memory_kb": 22.6
+  },
+  {
+   "distance_km": 1000,
+   "n": 21,
+   "q": 15,
+   "target": 1e-09,
+   "slot_ms": 1.0,
+   "W_slots": 13,
+   "window_ms": 13.0,
+   "memory_kb": 6.0
+  }
+ ],
+ "check": [
+  {
+   "distance_km": 0,
+   "n": 4,
+   "q": 3,
+   "t_us": 1784.5,
+   "formula": 0.0018976589280000032,
+   "simulated": 0.001948,
+   "tuples": 2000000
+  },
+  {
+   "distance_km": 1000,
+   "n": 4,
+   "q": 3,
+   "t_us": 11785.7,
+   "formula": 0.0018976589280000032,
+   "simulated": 0.001875,
+   "tuples": 2000000
+  }
+ ]
+}

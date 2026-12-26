@@ -1,0 +1,24 @@
+{'c_hop': 'none (replication_mc)', 'c_hop_us': 0.0, 'replicas': 2, 'need': 2, 'max_km_at_150_per_ms': 23.4}
+{'c_hop': 'none (replication_mc)', 'c_hop_us': 0.0, 'replicas': 4, 'need': 3, 'max_km_at_150_per_ms': 29.7}
+{'c_hop': 'HMAC, spinning I/O (assumed)', 'c_hop_us': 30.0, 'replicas': 2, 'need': 2, 'max_km_at_150_per_ms': 21.7}
+{'c_hop': 'HMAC, spinning I/O (assumed)', 'c_hop_us': 30.0, 'replicas': 4, 'need': 3, 'max_km_at_150_per_ms': 27.7}
+{'c_hop': 'Ed25519, dedicated cores', 'c_hop_us': 176.0, 'replicas': 2, 'need': 2, 'max_km_at_150_per_ms': 14.1}
+{'c_hop': 'Ed25519, dedicated cores', 'c_hop_us': 176.0, 'replicas': 4, 'need': 3, 'max_km_at_150_per_ms': 17.8}
+{'c_hop': 'this VM, HMAC (measured)', 'c_hop_us': 976.0, 'replicas': 2, 'need': 2, 'max_km_at_150_per_ms': 0.0}
+{'c_hop': 'this VM, HMAC (measured)', 'c_hop_us': 976.0, 'replicas': 4, 'need': 3, 'max_km_at_150_per_ms': 0.0}
+{'km': 5.0, 'c_hop_us': 30.0, 'target': 0.001, 'z': 3.09, 'tau_us': 252.7, 'mc_rate': 0.0009855}
+{'km': 5.0, 'c_hop_us': 30.0, 'target': 0.0001, 'z': 3.719, 'tau_us': 305.2, 'mc_rate': 0.000112}
+{'km': 5.0, 'c_hop_us': 30.0, 'target': 1e-09, 'z': 5.998, 'tau_us': 604.6}
+{'km': 5.0, 'c_hop_us': 30.0, 'target': 1e-12, 'z': 7.034, 'tau_us': 825.1}
+{'km': 5.0, 'c_hop_us': 176.0, 'target': 0.001, 'z': 3.09, 'tau_us': 621.7, 'mc_rate': 0.0009575}
+{'km': 5.0, 'c_hop_us': 176.0, 'target': 0.0001, 'z': 3.719, 'tau_us': 750.7, 'mc_rate': 0.000102}
+{'km': 5.0, 'c_hop_us': 176.0, 'target': 1e-09, 'z': 5.998, 'tau_us': 1487.2}
+{'km': 5.0, 'c_hop_us': 176.0, 'target': 1e-12, 'z': 7.034, 'tau_us': 2029.8}
+{'km': 20.0, 'c_hop_us': 30.0, 'target': 0.001, 'z': 3.09, 'tau_us': 631.8, 'mc_rate': 0.001009}
+{'km': 20.0, 'c_hop_us': 30.0, 'target': 0.0001, 'z': 3.719, 'tau_us': 762.9, 'mc_rate': 8.6e-05}
+{'km': 20.0, 'c_hop_us': 30.0, 'target': 1e-09, 'z': 5.998, 'tau_us': 1511.4}
+{'km': 20.0, 'c_hop_us': 30.0, 'target': 1e-12, 'z': 7.034, 'tau_us': 2062.8}
+{'km': 20.0, 'c_hop_us': 176.0, 'target': 0.001, 'z': 3.09, 'tau_us': 1000.7, 'mc_rate': 0.000974}
+{'km': 20.0, 'c_hop_us': 176.0, 'target': 0.0001, 'z': 3.719, 'tau_us': 1208.5, 'mc_rate': 0.000101}
+{'km': 20.0, 'c_hop_us': 176.0, 'target': 1e-09, 'z': 5.998, 'tau_us': 2394.1}
+{'km': 20.0, 'c_hop_us': 176.0, 'target': 1e-12, 'z': 7.034, 'tau_us': 3267.4}
