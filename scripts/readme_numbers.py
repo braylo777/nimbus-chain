@@ -20,6 +20,20 @@ def render(d):
     v = lambda k: m[k]["value"]
     mc = d["machine"]
     date = d["generated_at"][:10]
+    # Slot-size sweep: present in results written with the PIPELINE_SLOT runs.
+    slots = sorted(int(k.split("_")[2]) for k in m if k.startswith("pipeline_slot_") and k.endswith("_entries_per_s"))
+    sweep = [
+        (
+            "Entries per slot",
+            " · ".join(
+                f"{fmt_int(s)}: {fmt_int(v(f'pipeline_slot_{s}_entries_per_s'))} entries/s, "
+                f"{v(f'pipeline_slot_{s}_ms_per_slot')} ms per slot"
+                for s in slots
+            ),
+        )
+    ] if slots else []
+    n = d.get("repeats", 1)
+    runs = f", median of {n} runs (min and max in the JSON)" if n > 1 else ""
     rows = [
         (
             "Throughput (end to end, 4 threads, pipelined, one fsync per slot)",
@@ -29,6 +43,7 @@ def render(d):
             "Same, with 2 journal replicas required",
             f"{fmt_int(v('pipeline_entries_per_s_4t_2replicas'))} entries/s",
         ),
+        *sweep,
         (
             "Order matching",
             f"{v('match_ns_per_op')} ns/op single market · {v('match_16_markets_mops')} M ops/s across 16 markets",
@@ -48,7 +63,7 @@ def render(d):
     out.append("")
     out.append(
         f"*Measured {date} on {mc['cpu']} ({mc['cores']} cores, {mc['os']}, {mc['rustc']}), commit "
-        f"`{d['git_sha']}`, real hardware (not simulated). Source: [`results/metrics.json`](results/metrics.json) "
+        f"`{d['git_sha']}`, real hardware (not simulated){runs}. Source: [`results/metrics.json`](results/metrics.json) "
         f"← `make metrics`. Cloud-VM run: `results/bench-*-gha-ubuntu.json`.*"
     )
     out.append(END)
