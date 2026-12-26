@@ -18,10 +18,10 @@ Modelled:
 
 Timing of the honest reports in Timeout(k) (Rule V+ only):
 - "same":  all reports are taken at one slot boundary, after the votes of slot k. A validator uses the certificate
-           only if its own last vote is in a slot <= k. The proof uses this order ("after every vote for a").
+           only if its own last vote is in a slot <= k.
 - "late":  a signer may report one slot early, and then still vote in slot k.
 - "reuse": no signer votes in a slot <= k after it signs, but signers sign at different times. A validator uses the
-           certificate after a vote in a slot > k too: the certificate can form late, and Rule V+ asks only for that.
+           certificate after a vote in a slot > k too: the certificate can form late.
 - "both":  signers sign at different times, and both conditions hold: no vote in a slot <= k after Timeout(k), and
            clause (c) only for a validator whose last vote is in a slot <= k.
 

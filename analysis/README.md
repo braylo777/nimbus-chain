@@ -38,7 +38,7 @@ saved JSON and write nothing. `mc_pipeline.py` needs about 2.2 GB of memory. The
 | `registry18.py` | Appendix B, engine hash-input layouts (Lemma 9″) | `registry_vectors.json` | `registry18.json` |
 | `journal_extractor.py` | Appendix B, journal-chain extractor on truncated SHA-384 (Lemma 9‴) | none | `journal_extractor.json` |
 | `mc_single_slot.py` | §4.1, every vote pattern in one slot for n = 3–8 (Theorem B) | none | `mc_single_slot.json` |
-| `mc_pipeline.py` | §4.5, every reachable state for n = 6, f = 1, 3 slots (Theorem A′; Theorem A″, which needs two conditions that Rule V+ as written does not state) | none | `mc_pipeline.json` |
+| `mc_pipeline.py` | §4.5, every reachable state for n = 6, f = 1, 3 slots (Theorem A′; Theorem A″, with and without conditions (i) and (ii) of Rule V+) | none | `mc_pipeline.json` |
 
 ## Other files
 
