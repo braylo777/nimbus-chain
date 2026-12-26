@@ -79,7 +79,7 @@ ax.text(1.5, 176, "fast path (≥4/5)", ha="center", color=NAVY, fontweight="bol
 ax.text(5.0, 176, "slow path only", ha="center", color="#8A4F12", fontweight="bold", fontsize=8)
 ax.text(7.5, 176, "no quorum (<2/3)", ha="center", color=CRIT, fontweight="bold", fontsize=8)
 ax.set_ylim(0, 190); ax.set_xlabel("live (responsive) stake"); ax.set_ylabel("mean finality (ms)")
-ax.set_title("Liveness is a cliff, not a slope — thresholds land exactly at Theorem B's 4/5 and Lemma 5's 2/3")
+ax.set_title("Liveness is a cliff, not a slope — thresholds land exactly at the 4/5 and 2/3 quorums")
 save(fig, "f3_liveness.png")
 
 # ---- F4: patience threshold ---------------------------------------------------------

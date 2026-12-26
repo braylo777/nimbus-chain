@@ -56,7 +56,7 @@ Part (a) is the subject of the whitepaper's proofs (Theorems A, A\*, B). Parts (
 
 **Byzantine fault tolerance.** PBFT [1] showed that n ≥ 3f + 1 replicas can agree despite f arbitrary faults, with quorums of 2f + 1 whose pairwise intersection contains an honest replica. HotStuff [2] made the protocol linear and pipelined; HotStuff-2 [3] reduced it to two phases while keeping responsiveness. Safety holds always; liveness holds after the global stabilisation time of the partial-synchrony model [4].
 
-**Single-round fast paths.** Protocols in the Votor/Alpenglow pattern finalise in one round when a 4/5 quorum votes, but lose liveness below that threshold. Nimbus runs both paths per slot and takes the first valid certificate (Chapter 3).
+**Single-round fast paths.** Votor, the voting protocol of Alpenglow (SIMD-0326), finalises in one round when a 4/5 quorum votes. It races that round against a slower path of two 60% rounds. Nimbus also races two paths per slot and takes the first valid certificate (Chapter 3). Its slow path uses two 2/3 rounds.
 
 **Merkle commitments.** RFC 6962 [23] defines an unpadded binary Merkle tree split at the largest power of two below the leaf count, with distinct leaf and node prefixes. An audit path of ⌈log₂ m⌉ hashes proves inclusion of one leaf.
 
@@ -162,24 +162,24 @@ Every effect returns a receipt with the account's post-trade balance and a Merkl
 All numbers below are produced by `make metrics` (`scripts/bench_json.py`), which runs the engine's own benchmark binaries and writes `results/bench-<date>-<machine>.json` and `results/metrics.json`. This table is regenerated from those files by `scripts/readme_numbers.py`, and CI fails if the text and the JSON differ. All are measurements on real hardware; none is simulated.
 
 <!-- dissertation-metrics:begin -->
-| Metric | Apple M2 Pro, 12 cores (2026-12-26, `8ba61eb`) | AMD EPYC 9V45 96-Core Processor, 4 cores (2026-11-24, `e915b47`) |
+| Metric | Apple M2 Pro, 12 cores (2026-12-26, `f141d21`) | AMD EPYC 9V45 96-Core Processor, 4 cores (2026-11-24, `e915b47`) |
 |---|---|---|
-| signed entries/s end to end, 100 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 23,412 | — |
-| average time per slot at 100 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 4.271 | — |
-| signed entries/s end to end, 1,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 92,852 | — |
-| average time per slot at 1,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 10.77 | — |
-| signed entries/s end to end, 20,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 209,268 | — |
-| average time per slot at 20,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 95.578 | — |
-| signed entries/s end to end (verify, admit, journal + fsync, match, receipts, checkpoint), 4 threads, pipelined (entries/s) | 209,268 | 220,010 |
-| same, 2 local journal replicas both required (entries/s) | 176,105 | 172,289 |
-| sequential single-verification baseline (entries/s) | 17,762 | 30,280 |
-| agent-side receipt-proof check (µs) | 68.2 | 39.0 |
-| single-market matching cost per operation (ns/op) | 111.3 | 75.4 |
-| 16 markets matched in parallel (M ops/s) | 24.63 | 21.11 |
+| signed entries/s end to end, 100 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 23,558 | — |
+| average time per slot at 100 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 4.245 | — |
+| signed entries/s end to end, 1,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 98,515 | — |
+| average time per slot at 1,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 10.151 | — |
+| signed entries/s end to end, 20,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 249,238 | — |
+| average time per slot at 20,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 80.248 | — |
+| signed entries/s end to end (verify, admit, journal + fsync, match, receipts, checkpoint), 4 threads, pipelined (entries/s) | 249,238 | 220,010 |
+| same, 2 local journal replicas both required (entries/s) | 214,147 | 172,289 |
+| sequential single-verification baseline (entries/s) | 18,390 | 30,280 |
+| agent-side receipt-proof check (µs) | 62.9 | 39.0 |
+| single-market matching cost per operation (ns/op) | 103.5 | 75.4 |
+| 16 markets matched in parallel (M ops/s) | 26.5 | 21.11 |
 | finality proof size, 21 validators (quorum 17) (KB) | 1.92 | 1.92 |
-| finality proof verification p50, one core, native (ms) | 0.47 | 0.28 |
-| domain-separated SHA-384 Merkle hashing, one core (µs/hash) | 0.298 | 0.163 |
-| journal append with fsync every 256 records (records/s) | 50,300 | 424,389 |
+| finality proof verification p50, one core, native (ms) | 0.45 | 0.28 |
+| domain-separated SHA-384 Merkle hashing, one core (µs/hash) | 0.117 | 0.163 |
+| journal append with fsync every 256 records (records/s) | 50,686 | 424,389 |
 
 *Sources: `results/metrics.json`, `results/bench-2026-11-24-gha-ubuntu.json`. Commands: `make metrics` (reference), `.github/workflows/bench.yml` (cloud VM).*
 <!-- dissertation-metrics:end -->

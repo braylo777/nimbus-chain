@@ -1,0 +1,278 @@
+{
+ "label": "mac-m2pro-r2",
+ "generated_at": "2026-12-26T03:24:39Z",
+ "git_sha": "f141d21",
+ "machine": {
+  "os": "Darwin 25.6.0",
+  "arch": "aarch64",
+  "target": "aarch64-apple-darwin",
+  "cpu": "Apple M2 Pro",
+  "cores": 12,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+ },
+ "kind": "measured on real hardware (not simulated)",
+ "tests": {
+  "value": 311,
+  "command": "python3 scripts/count_tests.py"
+ },
+ "crates": {
+  "value": 12,
+  "command": "ls nimbus-core/crates"
+ },
+ "repeats": 10,
+ "pipeline_orders": 400000,
+ "metrics": {
+  "pipeline_slot_100_entries_per_s": {
+   "value": 23558,
+   "unit": "entries/s",
+   "command": "PIPELINE_SLOT=100 nimbus-core/target/release/pipeline-bench",
+   "what": "signed entries/s end to end, 100 entries per slot, 4 threads, pipelined, one fsync per slot",
+   "n": 10,
+   "median": 23558,
+   "min": 22070,
+   "max": 24663
+  },
+  "pipeline_slot_100_ms_per_slot": {
+   "value": 4.245,
+   "unit": "ms/slot",
+   "command": "PIPELINE_SLOT=100 nimbus-core/target/release/pipeline-bench",
+   "what": "average time per slot at 100 entries per slot (slot size ÷ entries/s; not a latency)",
+   "n": 10,
+   "median": 4.245,
+   "min": 4.055,
+   "max": 4.531
+  },
+  "pipeline_slot_1000_entries_per_s": {
+   "value": 98515,
+   "unit": "entries/s",
+   "command": "PIPELINE_SLOT=1000 nimbus-core/target/release/pipeline-bench",
+   "what": "signed entries/s end to end, 1,000 entries per slot, 4 threads, pipelined, one fsync per slot",
+   "n": 10,
+   "median": 98515,
+   "min": 95382,
+   "max": 100598
+  },
+  "pipeline_slot_1000_ms_per_slot": {
+   "value": 10.151,
+   "unit": "ms/slot",
+   "command": "PIPELINE_SLOT=1000 nimbus-core/target/release/pipeline-bench",
+   "what": "average time per slot at 1,000 entries per slot (slot size ÷ entries/s; not a latency)",
+   "n": 10,
+   "median": 10.151,
+   "min": 9.941,
+   "max": 10.484
+  },
+  "pipeline_slot_20000_entries_per_s": {
+   "value": 249238,
+   "unit": "entries/s",
+   "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
+   "what": "signed entries/s end to end, 20,000 entries per slot, 4 threads, pipelined, one fsync per slot",
+   "n": 10,
+   "median": 249238,
+   "min": 232590,
+   "max": 268512
+  },
+  "pipeline_slot_20000_ms_per_slot": {
+   "value": 80.248,
+   "unit": "ms/slot",
+   "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
+   "what": "average time per slot at 20,000 entries per slot (slot size ÷ entries/s; not a latency)",
+   "n": 10,
+   "median": 80.248,
+   "min": 74.485,
+   "max": 85.988
+  },
+  "pipeline_entries_per_s_4t": {
+   "value": 249238,
+   "unit": "entries/s",
+   "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
+   "what": "signed entries/s end to end (verify, admit, journal + fsync, match, receipts, checkpoint), 4 threads, pipelined",
+   "n": 10,
+   "median": 249238,
+   "min": 232590,
+   "max": 268512
+  },
+  "pipeline_entries_per_s_4t_2replicas": {
+   "value": 214147,
+   "unit": "entries/s",
+   "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
+   "what": "same, 2 local journal replicas both required",
+   "n": 10,
+   "median": 214147,
+   "min": 202870,
+   "max": 222295
+  },
+  "pipeline_baseline_entries_per_s": {
+   "value": 18390,
+   "unit": "entries/s",
+   "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
+   "what": "sequential single-verification baseline",
+   "n": 10,
+   "median": 18390,
+   "min": 17549,
+   "max": 18859
+  },
+  "receipt_agent_check_us": {
+   "value": 62.9,
+   "unit": "µs",
+   "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
+   "what": "agent-side receipt-proof check",
+   "n": 10,
+   "median": 62.9,
+   "min": 61.7,
+   "max": 75.0
+  },
+  "match_ns_per_op": {
+   "value": 103.5,
+   "unit": "ns/op",
+   "command": "nimbus-core/target/release/match-bench",
+   "what": "single-market matching cost per operation",
+   "n": 10,
+   "median": 103.5,
+   "min": 95.8,
+   "max": 127.1
+  },
+  "match_16_markets_mops": {
+   "value": 26.5,
+   "unit": "M ops/s",
+   "command": "nimbus-core/target/release/match-bench",
+   "what": "16 markets matched in parallel",
+   "n": 10,
+   "median": 26.5,
+   "min": 23.37,
+   "max": 29.05
+  },
+  "lightclient_proof_kb_n21": {
+   "value": 1.92,
+   "unit": "KB",
+   "command": "nimbus-core/target/release/lc-bench",
+   "what": "finality proof size, 21 validators (quorum 17)",
+   "n": 10,
+   "median": 1.92,
+   "min": 1.92,
+   "max": 1.92
+  },
+  "lightclient_verify_ms_n21": {
+   "value": 0.45,
+   "unit": "ms",
+   "command": "nimbus-core/target/release/lc-bench",
+   "what": "finality proof verification p50, one core, native",
+   "n": 10,
+   "median": 0.45,
+   "min": 0.45,
+   "max": 0.46
+  },
+  "sha384_us_per_hash": {
+   "value": 0.117,
+   "unit": "µs/hash",
+   "command": "nimbus-core/target/release/hash-bench",
+   "what": "domain-separated SHA-384 Merkle hashing, one core",
+   "n": 10,
+   "median": 0.117,
+   "min": 0.113,
+   "max": 0.12
+  },
+  "journal_records_per_s_fsync256": {
+   "value": 50686,
+   "unit": "records/s",
+   "command": "nimbus-core/target/release/journal-bench",
+   "what": "journal append with fsync every 256 records",
+   "n": 10,
+   "median": 50686,
+   "min": 45527,
+   "max": 60849
+  }
+ },
+ "raw": [
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.85 s\nbaseline  (sequential, single verify, 1 thread):      10565 entries/s  (37.86 s)\npipeline  (1 thread ):     14101 entries/s  (28.37 s) | verify 37% admit 0% journal∥match 62% (journal 59%, match 3%) ckpt 0.6% expire 0.2%\npipeline  (2 threads):     17487 entries/s  (22.87 s) | verify 24% admit 0% journal∥match 74% (journal 74%, match 3%) ckpt 0.8% expire 0.2%\npipeline  (4 threads):     19632 entries/s  (20.37 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.7% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.15 µs, agent check 60.8 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     24503 entries/s  (16.32 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      8661 entries/s  (46.19 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.80 s\nbaseline  (sequential, single verify, 1 thread):      16908 entries/s  (23.66 s)\npipeline  (1 thread ):     38854 entries/s  (10.29 s) | verify 75% admit 0% journal∥match 24% (journal 18%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     65505 entries/s  (6.11 s) | verify 69% admit 1% journal∥match 30% (journal 30%, match 10%) ckpt 0.3% expire 0.5%\npipeline  (4 threads):     98504 entries/s  (4.06 s) | verify 55% admit 1% journal∥match 43% (journal 43%, match 8%) ckpt 0.4% expire 0.7%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.16 µs, agent check 61.4 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     95382 entries/s  (4.19 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     72895 entries/s  (5.49 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.76 s\nbaseline  (sequential, single verify, 1 thread):      17549 entries/s  (22.79 s)\npipeline  (1 thread ):     72362 entries/s  (5.53 s) | verify 83% admit 1% journal∥match 16% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    135138 entries/s  (2.96 s) | verify 82% admit 1% journal∥match 17% (journal 9%, match 17%) ckpt 0.0% expire 0.4%\npipeline  (4 threads):    222269 entries/s  (1.80 s) | verify 78% admit 2% journal∥match 20% (journal 15%, match 20%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.25 µs, agent check 70.0 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    235828 entries/s  (1.70 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    205574 entries/s  (1.95 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.227 s = 113.6 ns/op (8.80 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 96.58 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.112 s = 23.37 M ops/s on 12 threads (513.5 ns/op/core)\n 12 markets  : 1966080 ops in 0.079 s = 24.93 M ops/s on 12 threads (481.4 ns/op/core)\n 48 markets  : 7864320 ops in 0.474 s = 16.58 M ops/s on 12 threads (723.7 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 456 us, p99 714 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1323 us, p99 1814 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 2002 us, p99 3340 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 252.6 ms  (0.120 us/hash)\nstreaming : 293.6 ms  (0.140 us/hash)\nparallel  : 26.8 ms  (0.013 us/hash wall, 12 threads, 9.43x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.79 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.264 s = 242 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 26.584 s = 3762 records/s (0.78 MB/s)\nfsync every   256: 100000 records in 1.975 s = 50621 records/s (10.48 MB/s)\nfsync every  4096: 100000 records in 0.330 s = 302782 records/s (62.68 MB/s)\ngroup commit, 128 records (26496 B): p50 4014 µs, p99 6129 µs, p99.9 10453 µs, max 12306 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.84 s\nbaseline  (sequential, single verify, 1 thread):      10453 entries/s  (38.27 s)\npipeline  (1 thread ):     13955 entries/s  (28.66 s) | verify 37% admit 0% journal∥match 62% (journal 60%, match 2%) ckpt 0.5% expire 0.1%\npipeline  (2 threads):     18874 entries/s  (21.19 s) | verify 26% admit 0% journal∥match 73% (journal 73%, match 3%) ckpt 0.6% expire 0.2%\npipeline  (4 threads):     19922 entries/s  (20.08 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.6% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.29 µs, agent check 63.5 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     24454 entries/s  (16.36 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      9400 entries/s  (42.55 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.72 s\nbaseline  (sequential, single verify, 1 thread):      16788 entries/s  (23.83 s)\npipeline  (1 thread ):     39952 entries/s  (10.01 s) | verify 74% admit 0% journal∥match 25% (journal 19%, match 6%) ckpt 0.3% expire 0.3%\npipeline  (2 threads):     65462 entries/s  (6.11 s) | verify 69% admit 1% journal∥match 30% (journal 30%, match 9%) ckpt 0.3% expire 0.4%\npipeline  (4 threads):     95498 entries/s  (4.19 s) | verify 57% admit 1% journal∥match 41% (journal 41%, match 9%) ckpt 0.4% expire 0.6%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.15 µs, agent check 62.8 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     98586 entries/s  (4.06 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     74680 entries/s  (5.36 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.83 s\nbaseline  (sequential, single verify, 1 thread):      18183 entries/s  (22.00 s)\npipeline  (1 thread ):     74270 entries/s  (5.39 s) | verify 84% admit 0% journal∥match 15% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    145860 entries/s  (2.74 s) | verify 82% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    258577 entries/s  (1.55 s) | verify 78% admit 2% journal∥match 19% (journal 16%, match 19%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.24 µs, agent check 63.0 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    257323 entries/s  (1.55 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    212131 entries/s  (1.89 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.207 s = 103.4 ns/op (9.67 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 97.85 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.099 s = 26.61 M ops/s on 12 threads (451.0 ns/op/core)\n 12 markets  : 1966080 ops in 0.071 s = 27.50 M ops/s on 12 threads (436.4 ns/op/core)\n 48 markets  : 7864320 ops in 0.337 s = 23.35 M ops/s on 12 threads (513.9 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 453 us, p99 706 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1307 us, p99 1648 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 2006 us, p99 2418 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 248.7 ms  (0.119 us/hash)\nstreaming : 290.5 ms  (0.139 us/hash)\nparallel  : 25.5 ms  (0.012 us/hash wall, 12 threads, 9.77x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.92 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.055 s = 248 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 26.233 s = 3812 records/s (0.79 MB/s)\nfsync every   256: 100000 records in 2.197 s = 45527 records/s (9.42 MB/s)\nfsync every  4096: 100000 records in 0.341 s = 293056 records/s (60.66 MB/s)\ngroup commit, 128 records (26496 B): p50 4028 µs, p99 5767 µs, p99.9 8810 µs, max 10008 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.73 s\nbaseline  (sequential, single verify, 1 thread):      10517 entries/s  (38.03 s)\npipeline  (1 thread ):     14234 entries/s  (28.10 s) | verify 37% admit 0% journal∥match 62% (journal 60%, match 2%) ckpt 0.5% expire 0.1%\npipeline  (2 threads):     16748 entries/s  (23.88 s) | verify 29% admit 0% journal∥match 70% (journal 70%, match 3%) ckpt 0.7% expire 0.2%\npipeline  (4 threads):     17556 entries/s  (22.78 s) | verify 24% admit 0% journal∥match 75% (journal 75%, match 3%) ckpt 1.0% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.29 µs, agent check 80.1 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     22070 entries/s  (18.12 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      9141 entries/s  (43.76 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.97 s\nbaseline  (sequential, single verify, 1 thread):      16948 entries/s  (23.60 s)\npipeline  (1 thread ):     39456 entries/s  (10.14 s) | verify 75% admit 0% journal∥match 24% (journal 18%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     65836 entries/s  (6.08 s) | verify 69% admit 1% journal∥match 30% (journal 30%, match 9%) ckpt 0.3% expire 0.5%\npipeline  (4 threads):     97005 entries/s  (4.12 s) | verify 56% admit 1% journal∥match 42% (journal 42%, match 9%) ckpt 0.5% expire 0.7%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.14 µs, agent check 63.7 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     96511 entries/s  (4.14 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     73854 entries/s  (5.42 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.77 s\nbaseline  (sequential, single verify, 1 thread):      18173 entries/s  (22.01 s)\npipeline  (1 thread ):     74630 entries/s  (5.36 s) | verify 84% admit 1% journal∥match 16% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    143522 entries/s  (2.79 s) | verify 83% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    249492 entries/s  (1.60 s) | verify 78% admit 2% journal∥match 20% (journal 16%, match 19%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.24 µs, agent check 63.2 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    247597 entries/s  (1.62 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    213534 entries/s  (1.87 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.220 s = 110.0 ns/op (9.09 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 98.30 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.100 s = 26.21 M ops/s on 12 threads (457.8 ns/op/core)\n 12 markets  : 1966080 ops in 0.075 s = 26.32 M ops/s on 12 threads (455.9 ns/op/core)\n 48 markets  : 7864320 ops in 0.332 s = 23.68 M ops/s on 12 threads (506.8 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 461 us, p99 937 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1336 us, p99 2000 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 2017 us, p99 2394 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 246.6 ms  (0.118 us/hash)\nstreaming : 288.2 ms  (0.137 us/hash)\nparallel  : 28.0 ms  (0.013 us/hash wall, 12 threads, 8.81x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 3.12 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.112 s = 247 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 25.592 s = 3908 records/s (0.81 MB/s)\nfsync every   256: 100000 records in 1.943 s = 51466 records/s (10.65 MB/s)\nfsync every  4096: 100000 records in 0.334 s = 299829 records/s (62.06 MB/s)\ngroup commit, 128 records (26496 B): p50 4005 µs, p99 5151 µs, p99.9 9831 µs, max 9894 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.74 s\nbaseline  (sequential, single verify, 1 thread):      10410 entries/s  (38.43 s)\npipeline  (1 thread ):     13813 entries/s  (28.96 s) | verify 36% admit 0% journal∥match 63% (journal 61%, match 2%) ckpt 0.5% expire 0.1%\npipeline  (2 threads):     17611 entries/s  (22.71 s) | verify 26% admit 0% journal∥match 73% (journal 73%, match 3%) ckpt 0.7% expire 0.2%\npipeline  (4 threads):     19540 entries/s  (20.47 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.8% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.17 µs, agent check 61.3 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     23999 entries/s  (16.67 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      9476 entries/s  (42.21 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.92 s\nbaseline  (sequential, single verify, 1 thread):      16788 entries/s  (23.83 s)\npipeline  (1 thread ):     40214 entries/s  (9.95 s) | verify 75% admit 0% journal∥match 24% (journal 18%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     66358 entries/s  (6.03 s) | verify 69% admit 1% journal∥match 30% (journal 30%, match 9%) ckpt 0.3% expire 0.5%\npipeline  (4 threads):     97883 entries/s  (4.09 s) | verify 57% admit 1% journal∥match 42% (journal 42%, match 9%) ckpt 0.4% expire 0.6%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.13 µs, agent check 62.7 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     99065 entries/s  (4.04 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     73572 entries/s  (5.44 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 1.06 s\nbaseline  (sequential, single verify, 1 thread):      18551 entries/s  (21.56 s)\npipeline  (1 thread ):     76532 entries/s  (5.23 s) | verify 84% admit 1% journal∥match 15% (journal 4%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    143469 entries/s  (2.79 s) | verify 83% admit 1% journal∥match 15% (journal 9%, match 15%) ckpt 0.1% expire 0.3%\npipeline  (4 threads):    256640 entries/s  (1.56 s) | verify 78% admit 3% journal∥match 19% (journal 17%, match 19%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.20 µs, agent check 61.8 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    255815 entries/s  (1.56 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    222295 entries/s  (1.80 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.211 s = 105.7 ns/op (9.46 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 94.16 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.099 s = 26.40 M ops/s on 12 threads (454.5 ns/op/core)\n 12 markets  : 1966080 ops in 0.072 s = 27.33 M ops/s on 12 threads (439.0 ns/op/core)\n 48 markets  : 7864320 ops in 0.352 s = 22.33 M ops/s on 12 threads (537.4 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 449 us, p99 660 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1307 us, p99 2543 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 1991 us, p99 2191 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 242.4 ms  (0.116 us/hash)\nstreaming : 283.4 ms  (0.135 us/hash)\nparallel  : 28.1 ms  (0.013 us/hash wall, 12 threads, 8.63x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.54 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.127 s = 246 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 25.914 s = 3859 records/s (0.80 MB/s)\nfsync every   256: 100000 records in 1.998 s = 50047 records/s (10.36 MB/s)\nfsync every  4096: 100000 records in 0.348 s = 287293 records/s (59.47 MB/s)\ngroup commit, 128 records (26496 B): p50 4033 µs, p99 5992 µs, p99.9 7587 µs, max 7927 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.98 s\nbaseline  (sequential, single verify, 1 thread):      10606 entries/s  (37.71 s)\npipeline  (1 thread ):     13864 entries/s  (28.85 s) | verify 38% admit 0% journal∥match 61% (journal 58%, match 3%) ckpt 0.7% expire 0.2%\npipeline  (2 threads):     18695 entries/s  (21.40 s) | verify 27% admit 0% journal∥match 71% (journal 71%, match 3%) ckpt 0.8% expire 0.3%\npipeline  (4 threads):     20000 entries/s  (20.00 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.7% expire 0.3%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.14 µs, agent check 62.9 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     23381 entries/s  (17.11 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      8239 entries/s  (48.55 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.99 s\nbaseline  (sequential, single verify, 1 thread):      16971 entries/s  (23.57 s)\npipeline  (1 thread ):     40108 entries/s  (9.97 s) | verify 75% admit 0% journal∥match 24% (journal 19%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     66286 entries/s  (6.03 s) | verify 68% admit 1% journal∥match 30% (journal 30%, match 9%) ckpt 0.3% expire 0.5%\npipeline  (4 threads):     96008 entries/s  (4.17 s) | verify 56% admit 1% journal∥match 43% (journal 43%, match 8%) ckpt 0.3% expire 0.5%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.15 µs, agent check 63.3 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     98218 entries/s  (4.07 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     67493 entries/s  (5.93 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.76 s\nbaseline  (sequential, single verify, 1 thread):      18367 entries/s  (21.78 s)\npipeline  (1 thread ):     76388 entries/s  (5.24 s) | verify 84% admit 0% journal∥match 16% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    144846 entries/s  (2.76 s) | verify 83% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.4%\npipeline  (4 threads):    257126 entries/s  (1.56 s) | verify 78% admit 2% journal∥match 20% (journal 16%, match 20%) ckpt 0.1% expire 0.7%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.24 µs, agent check 62.7 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    250878 entries/s  (1.59 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    218924 entries/s  (1.83 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.207 s = 103.5 ns/op (9.67 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 94.43 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.104 s = 25.26 M ops/s on 12 threads (475.0 ns/op/core)\n 12 markets  : 1966080 ops in 0.076 s = 25.91 M ops/s on 12 threads (463.1 ns/op/core)\n 48 markets  : 7864320 ops in 0.357 s = 22.06 M ops/s on 12 threads (544.1 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 457 us, p99 544 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1319 us, p99 1541 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 2024 us, p99 3310 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 250.4 ms  (0.119 us/hash)\nstreaming : 289.7 ms  (0.138 us/hash)\nparallel  : 28.7 ms  (0.014 us/hash wall, 12 threads, 8.73x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.17 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.058 s = 248 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 25.390 s = 3938 records/s (0.82 MB/s)\nfsync every   256: 100000 records in 1.912 s = 52313 records/s (10.83 MB/s)\nfsync every  4096: 100000 records in 0.331 s = 301784 records/s (62.47 MB/s)\ngroup commit, 128 records (26496 B): p50 4001 µs, p99 5076 µs, p99.9 7963 µs, max 9890 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.80 s\nbaseline  (sequential, single verify, 1 thread):      10675 entries/s  (37.47 s)\npipeline  (1 thread ):     14219 entries/s  (28.13 s) | verify 37% admit 0% journal∥match 62% (journal 59%, match 3%) ckpt 0.6% expire 0.2%\npipeline  (2 threads):     18603 entries/s  (21.50 s) | verify 26% admit 0% journal∥match 73% (journal 73%, match 3%) ckpt 0.7% expire 0.2%\npipeline  (4 threads):     19911 entries/s  (20.09 s) | verify 16% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.8% expire 0.3%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.14 µs, agent check 61.3 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     23355 entries/s  (17.13 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      9479 entries/s  (42.20 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.82 s\nbaseline  (sequential, single verify, 1 thread):      16690 entries/s  (23.97 s)\npipeline  (1 thread ):     40106 entries/s  (9.97 s) | verify 75% admit 0% journal∥match 24% (journal 19%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     64016 entries/s  (6.25 s) | verify 68% admit 1% journal∥match 31% (journal 31%, match 9%) ckpt 0.3% expire 0.4%\npipeline  (4 threads):     93918 entries/s  (4.26 s) | verify 56% admit 1% journal∥match 42% (journal 42%, match 9%) ckpt 0.4% expire 0.6%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.13 µs, agent check 62.3 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     98030 entries/s  (4.08 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     73033 entries/s  (5.48 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.85 s\nbaseline  (sequential, single verify, 1 thread):      18690 entries/s  (21.40 s)\npipeline  (1 thread ):     76509 entries/s  (5.23 s) | verify 84% admit 0% journal∥match 15% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    145297 entries/s  (2.75 s) | verify 82% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    258088 entries/s  (1.55 s) | verify 78% admit 2% journal∥match 20% (journal 16%, match 20%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.23 µs, agent check 62.6 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    245958 entries/s  (1.63 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    214820 entries/s  (1.86 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.254 s = 127.1 ns/op (7.87 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 99.85 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.111 s = 23.63 M ops/s on 12 threads (507.9 ns/op/core)\n 12 markets  : 1966080 ops in 0.077 s = 25.44 M ops/s on 12 threads (471.7 ns/op/core)\n 48 markets  : 7864320 ops in 0.329 s = 23.93 M ops/s on 12 threads (501.4 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 453 us, p99 501 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1308 us, p99 1403 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 1999 us, p99 2229 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 241.1 ms  (0.115 us/hash)\nstreaming : 284.3 ms  (0.136 us/hash)\nparallel  : 25.7 ms  (0.012 us/hash wall, 12 threads, 9.39x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.00 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.054 s = 248 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 25.898 s = 3861 records/s (0.80 MB/s)\nfsync every   256: 100000 records in 1.971 s = 50723 records/s (10.50 MB/s)\nfsync every  4096: 100000 records in 0.333 s = 300719 records/s (62.25 MB/s)\ngroup commit, 128 records (26496 B): p50 4060 µs, p99 7222 µs, p99.9 8933 µs, max 14241 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.80 s\nbaseline  (sequential, single verify, 1 thread):      10554 entries/s  (37.90 s)\npipeline  (1 thread ):     13995 entries/s  (28.58 s) | verify 37% admit 0% journal∥match 62% (journal 60%, match 2%) ckpt 0.6% expire 0.1%\npipeline  (2 threads):     17875 entries/s  (22.38 s) | verify 24% admit 0% journal∥match 74% (journal 74%, match 3%) ckpt 0.6% expire 0.2%\npipeline  (4 threads):     18800 entries/s  (21.28 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.8% expire 0.3%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.18 µs, agent check 106.0 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     22781 entries/s  (17.56 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      8996 entries/s  (44.46 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.81 s\nbaseline  (sequential, single verify, 1 thread):      17185 entries/s  (23.28 s)\npipeline  (1 thread ):     40079 entries/s  (9.98 s) | verify 76% admit 0% journal∥match 24% (journal 18%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     66439 entries/s  (6.02 s) | verify 68% admit 0% journal∥match 30% (journal 30%, match 9%) ckpt 0.2% expire 0.5%\npipeline  (4 threads):     97608 entries/s  (4.10 s) | verify 56% admit 1% journal∥match 42% (journal 42%, match 8%) ckpt 0.3% expire 0.5%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.16 µs, agent check 61.6 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     99376 entries/s  (4.03 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     68477 entries/s  (5.84 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.83 s\nbaseline  (sequential, single verify, 1 thread):      18859 entries/s  (21.21 s)\npipeline  (1 thread ):     77109 entries/s  (5.19 s) | verify 84% admit 1% journal∥match 15% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    148758 entries/s  (2.69 s) | verify 83% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    263525 entries/s  (1.52 s) | verify 78% admit 3% journal∥match 19% (journal 16%, match 19%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.22 µs, agent check 61.7 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    268512 entries/s  (1.49 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    202870 entries/s  (1.97 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.192 s = 95.8 ns/op (10.44 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 91.02 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.096 s = 27.40 M ops/s on 12 threads (437.9 ns/op/core)\n 12 markets  : 1966080 ops in 0.063 s = 30.97 M ops/s on 12 threads (387.5 ns/op/core)\n 48 markets  : 7864320 ops in 0.298 s = 26.37 M ops/s on 12 threads (455.1 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 449 us, p99 501 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1290 us, p99 1392 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 1971 us, p99 2105 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 237.8 ms  (0.113 us/hash)\nstreaming : 281.5 ms  (0.134 us/hash)\nparallel  : 25.3 ms  (0.012 us/hash wall, 12 threads, 9.41x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 1.96 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.233 s = 243 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 25.600 s = 3906 records/s (0.81 MB/s)\nfsync every   256: 100000 records in 1.878 s = 53241 records/s (11.02 MB/s)\nfsync every  4096: 100000 records in 0.323 s = 309413 records/s (64.05 MB/s)\ngroup commit, 128 records (26496 B): p50 4010 µs, p99 6036 µs, p99.9 8163 µs, max 9034 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.73 s\nbaseline  (sequential, single verify, 1 thread):      10590 entries/s  (37.77 s)\npipeline  (1 thread ):     13798 entries/s  (28.99 s) | verify 37% admit 0% journal∥match 62% (journal 60%, match 3%) ckpt 0.6% expire 0.1%\npipeline  (2 threads):     18573 entries/s  (21.54 s) | verify 25% admit 0% journal∥match 74% (journal 74%, match 3%) ckpt 0.6% expire 0.2%\npipeline  (4 threads):     19828 entries/s  (20.17 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.7% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.17 µs, agent check 61.7 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     23736 entries/s  (16.85 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      9039 entries/s  (44.25 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.85 s\nbaseline  (sequential, single verify, 1 thread):      17237 entries/s  (23.21 s)\npipeline  (1 thread ):     40773 entries/s  (9.81 s) | verify 77% admit 0% journal∥match 23% (journal 17%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     67208 entries/s  (5.95 s) | verify 70% admit 1% journal∥match 29% (journal 29%, match 10%) ckpt 0.2% expire 0.4%\npipeline  (4 threads):     98394 entries/s  (4.07 s) | verify 57% admit 1% journal∥match 41% (journal 41%, match 9%) ckpt 0.4% expire 0.6%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.15 µs, agent check 63.3 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    100598 entries/s  (3.98 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     70951 entries/s  (5.64 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.89 s\nbaseline  (sequential, single verify, 1 thread):      18413 entries/s  (21.72 s)\npipeline  (1 thread ):     77022 entries/s  (5.19 s) | verify 84% admit 0% journal∥match 16% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    146642 entries/s  (2.73 s) | verify 82% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    262767 entries/s  (1.52 s) | verify 78% admit 2% journal∥match 19% (journal 16%, match 19%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.21 µs, agent check 61.7 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    254108 entries/s  (1.57 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    215834 entries/s  (1.85 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.193 s = 96.4 ns/op (10.37 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 92.18 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.090 s = 29.05 M ops/s on 12 threads (413.1 ns/op/core)\n 12 markets  : 1966080 ops in 0.093 s = 21.21 M ops/s on 12 threads (565.7 ns/op/core)\n 48 markets  : 7864320 ops in 0.395 s = 19.91 M ops/s on 12 threads (602.8 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 450 us, p99 849 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1300 us, p99 1386 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 1979 us, p99 2113 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 251.5 ms  (0.120 us/hash)\nstreaming : 289.7 ms  (0.138 us/hash)\nparallel  : 24.3 ms  (0.012 us/hash wall, 12 threads, 10.34x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.12 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.351 s = 239 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 26.354 s = 3794 records/s (0.79 MB/s)\nfsync every   256: 100000 records in 1.643 s = 60849 records/s (12.60 MB/s)\nfsync every  4096: 100000 records in 0.325 s = 307434 records/s (63.64 MB/s)\ngroup commit, 128 records (26496 B): p50 4005 µs, p99 5969 µs, p99.9 8049 µs, max 9950 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.88 s\nbaseline  (sequential, single verify, 1 thread):      10945 entries/s  (36.55 s)\npipeline  (1 thread ):     14694 entries/s  (27.22 s) | verify 38% admit 0% journal∥match 62% (journal 59%, match 2%) ckpt 0.5% expire 0.1%\npipeline  (2 threads):     19804 entries/s  (20.20 s) | verify 27% admit 0% journal∥match 72% (journal 72%, match 3%) ckpt 0.6% expire 0.2%\npipeline  (4 threads):     20614 entries/s  (19.40 s) | verify 16% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.8% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.17 µs, agent check 61.4 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     24663 entries/s  (16.22 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      9364 entries/s  (42.71 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.75 s\nbaseline  (sequential, single verify, 1 thread):      16748 entries/s  (23.88 s)\npipeline  (1 thread ):     39398 entries/s  (10.15 s) | verify 75% admit 0% journal∥match 25% (journal 19%, match 6%) ckpt 0.2% expire 0.3%\npipeline  (2 threads):     65948 entries/s  (6.07 s) | verify 69% admit 0% journal∥match 30% (journal 30%, match 9%) ckpt 0.2% expire 0.4%\npipeline  (4 threads):     98914 entries/s  (4.04 s) | verify 55% admit 1% journal∥match 44% (journal 43%, match 8%) ckpt 0.3% expire 0.5%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.17 µs, agent check 62.3 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     98467 entries/s  (4.06 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     70763 entries/s  (5.65 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.84 s\nbaseline  (sequential, single verify, 1 thread):      18358 entries/s  (21.79 s)\npipeline  (1 thread ):     74980 entries/s  (5.33 s) | verify 84% admit 0% journal∥match 15% (journal 5%, match 11%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    144295 entries/s  (2.77 s) | verify 82% admit 1% journal∥match 16% (journal 9%, match 16%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    257264 entries/s  (1.55 s) | verify 77% admit 2% journal∥match 20% (journal 16%, match 20%) ckpt 0.1% expire 0.6%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.24 µs, agent check 63.6 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    242145 entries/s  (1.65 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    214760 entries/s  (1.86 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.206 s = 103.0 ns/op (9.71 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 94.70 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.093 s = 28.16 M ops/s on 12 threads (426.1 ns/op/core)\n 12 markets  : 1966080 ops in 0.066 s = 29.73 M ops/s on 12 threads (403.6 ns/op/core)\n 48 markets  : 7864320 ops in 0.306 s = 25.69 M ops/s on 12 threads (467.1 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 458 us, p99 575 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1336 us, p99 2446 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 1989 us, p99 2243 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 245.3 ms  (0.117 us/hash)\nstreaming : 284.2 ms  (0.136 us/hash)\nparallel  : 24.2 ms  (0.012 us/hash wall, 12 threads, 10.12x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 2.71 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.444 s = 237 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 25.640 s = 3900 records/s (0.81 MB/s)\nfsync every   256: 100000 records in 2.033 s = 49179 records/s (10.18 MB/s)\nfsync every  4096: 100000 records in 0.333 s = 300736 records/s (62.25 MB/s)\ngroup commit, 128 records (26496 B): p50 4038 µs, p99 6992 µs, p99.9 9179 µs, max 39965 µs\n"
+  },
+  {
+   "PIPELINE_SLOT=100 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 100/slot) in 0.77 s\nbaseline  (sequential, single verify, 1 thread):      10696 entries/s  (37.40 s)\npipeline  (1 thread ):     14160 entries/s  (28.25 s) | verify 36% admit 0% journal∥match 63% (journal 61%, match 2%) ckpt 0.5% expire 0.1%\npipeline  (2 threads):     17313 entries/s  (23.10 s) | verify 27% admit 0% journal∥match 72% (journal 72%, match 3%) ckpt 0.7% expire 0.2%\npipeline  (4 threads):     19875 entries/s  (20.13 s) | verify 17% admit 0% journal∥match 82% (journal 82%, match 3%) ckpt 0.6% expire 0.2%\n           state identical to baseline (f45760888b79928f…); 236809 fills, 67957 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (180 receipts/slot, 8 hashes/path): build 0.17 µs, agent check 61.5 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     22990 entries/s  (17.40 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):      8938 entries/s  (44.75 s); state identical\n",
+   "PIPELINE_SLOT=1000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 1000/slot) in 0.72 s\nbaseline  (sequential, single verify, 1 thread):      17264 entries/s  (23.17 s)\npipeline  (1 thread ):     40535 entries/s  (9.87 s) | verify 76% admit 0% journal∥match 24% (journal 18%, match 5%) ckpt 0.1% expire 0.2%\npipeline  (2 threads):     66637 entries/s  (6.00 s) | verify 69% admit 0% journal∥match 29% (journal 29%, match 9%) ckpt 0.2% expire 0.4%\npipeline  (4 threads):     99461 entries/s  (4.02 s) | verify 57% admit 1% journal∥match 41% (journal 41%, match 9%) ckpt 0.4% expire 0.5%\n           state identical to baseline (325c9699d27a7a6a…); 258353 fills, 47186 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (1767 receipts/slot, 11 hashes/path): build 0.16 µs, agent check 63.1 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):     98563 entries/s  (4.06 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):     73762 entries/s  (5.42 s); state identical\n",
+   "PIPELINE_SLOT=20000 pipeline-bench": "prepared 400000 signed entries (4096 accounts, 16 markets, 20000/slot) in 0.79 s\nbaseline  (sequential, single verify, 1 thread):      18811 entries/s  (21.26 s)\npipeline  (1 thread ):     76397 entries/s  (5.24 s) | verify 84% admit 0% journal∥match 15% (journal 5%, match 10%) ckpt 0.0% expire 0.2%\npipeline  (2 threads):    141898 entries/s  (2.82 s) | verify 82% admit 1% journal∥match 17% (journal 9%, match 17%) ckpt 0.0% expire 0.3%\npipeline  (4 threads):    236632 entries/s  (1.69 s) | verify 78% admit 2% journal∥match 19% (journal 15%, match 19%) ckpt 0.1% expire 0.5%\n           state identical to baseline (0c17bc5663da3354…); 261455 fills, 22793 cancels (incl. expiries), 12215 withdrawals, 8055 deposits\n           receipt proof (34989 receipts/slot, 16 hashes/path): build 0.23 µs, agent check 75.0 µs\npipelined (4 threads, verify s+1 ∥ commit s, 0 replicas):    232590 entries/s  (1.72 s); state identical\npipelined (4 threads, verify s+1 ∥ commit s, 2 replicas):    205281 entries/s  (1.95 s); state identical\n",
+   "match-bench": "single market : 2000000 ops in 0.195 s = 97.6 ns/op (10.25 M ops/s), 1161894 fills, 205383 open orders\nstate hash    : 90.77 ms for 205383 open orders (c36e96a4f9d0…)\n 16 markets  : 2621440 ops in 0.095 s = 27.72 M ops/s on 12 threads (432.9 ns/op/core)\n 12 markets  : 1966080 ops in 0.070 s = 27.98 M ops/s on 12 threads (428.8 ns/op/core)\n 48 markets  : 7864320 ops in 0.357 s = 22.04 M ops/s on 12 threads (544.6 ns/op/core)\n",
+   "lc-bench": "n =  21 (q = 17): proof 1916 B, verify p50 448 us, p99 646 us (one core, ZIP-215 batch)\nn =  64 (q = 52): proof 4226 B, verify p50 1293 us, p99 1448 us (one core, ZIP-215 batch)\nn = 100 (q = 80): proof 6074 B, verify p50 1999 us, p99 3930 us (one core, ZIP-215 batch)\n",
+   "hash-bench": "m = 1048576 items (2097151 SHA-384 hashes each)\nreference : 243.0 ms  (0.116 us/hash)\nstreaming : 281.8 ms  (0.134 us/hash)\nparallel  : 24.4 ms  (0.012 us/hash wall, 12 threads, 9.96x speed-up)\nstreaming tail, m = 4096: p50 1.71 us, p99 4.75 us (bound 13 hashes)\n",
+   "journal-bench": "fsync every     1: 2000 records in 8.192 s = 244 records/s (0.05 MB/s)\nfsync every    16: 100000 records in 26.120 s = 3828 records/s (0.79 MB/s)\nfsync every   256: 100000 records in 1.974 s = 50650 records/s (10.48 MB/s)\nfsync every  4096: 100000 records in 0.321 s = 311889 records/s (64.56 MB/s)\ngroup commit, 128 records (26496 B): p50 4005 µs, p99 5099 µs, p99.9 9854 µs, max 10024 µs\n"
+  }
+ ]
+}

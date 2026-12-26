@@ -1,0 +1,21 @@
+{
+ "cases": 14067,
+ "violations": 0,
+ "violations_strict_slow": 0,
+ "fast_certificate_below_4_5_live_honest": 94,
+ "first_fast_below_4_5": {
+  "n": 4,
+  "f": 1,
+  "honest_votes": "AAA",
+  "live_honest_stake": "3/4",
+  "fast_stake": "1"
+ },
+ "by_n": {
+  "3": 27,
+  "4": 108,
+  "5": 324,
+  "6": 972,
+  "7": 3159,
+  "8": 9477
+ }
+}

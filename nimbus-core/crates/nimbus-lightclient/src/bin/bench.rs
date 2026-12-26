@@ -1,7 +1,7 @@
 //! Proof size and verification time for n = 21 / 64 / 100 validators.
 use ed25519_dalek::SigningKey;
 use nimbus_lightclient::{testkit::build, ValidatorSet};
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::time::Instant;
 
 fn main() {

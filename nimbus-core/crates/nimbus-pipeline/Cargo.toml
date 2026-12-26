@@ -11,14 +11,14 @@ nimbus-match = { path = "../nimbus-match" }
 nimbus-order = { path = "../nimbus-order" }
 nimbus-journal = { path = "../nimbus-journal" }
 nimbus-sig = { path = "../nimbus-sig" }
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }
 rayon = "1.10"
-rand = "0.8"
+rand = "0.10"
 
 [dev-dependencies]
 proptest = "1"
 nimbus-feed = { path = "../nimbus-feed" }
-sha2 = "0.10"
+sha2 = "0.11"
 
 [[bin]]
 name = "pipeline-bench"

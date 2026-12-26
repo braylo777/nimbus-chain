@@ -5,7 +5,7 @@ use nimbus_journal::*;
 use nimbus_match::{Side, Tif};
 use nimbus_order::{Entry, Intent, SignedOrder};
 use proptest::prelude::*;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::path::PathBuf;
 
 fn path(tag: &str) -> PathBuf {
@@ -24,21 +24,21 @@ fn batches(seed: u64, slots: u64) -> Vec<(u64, Vec<Entry>)> {
     let mut nonce = 0;
     (1..=slots)
         .map(|slot| {
-            let n = rng.gen_range(0..12);
+            let n = rng.random_range(0..12);
             let mut v: Vec<Entry> = (0..n)
                 .map(|_| {
                     nonce += 1;
                     Entry::Order(SignedOrder::sign(
                         Intent {
-                            market: rng.gen_range(0..3),
+                            market: rng.random_range(0..3),
                             acct: 1,
-                            side: if rng.gen_bool(0.5) {
+                            side: if rng.random_bool(0.5) {
                                 Side::Bid
                             } else {
                                 Side::Ask
                             },
-                            price: rng.gen_range(90..110),
-                            qty: rng.gen_range(1..50),
+                            price: rng.random_range(90..110),
+                            qty: rng.random_range(1..50),
                             tif: Tif::Gtc,
                             nonce,
                             expiry_slot: 1_000,

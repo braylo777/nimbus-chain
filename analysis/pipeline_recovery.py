@@ -8,7 +8,8 @@ anchor(T) = deepest proposal x with |{signers whose reported vote descends from 
 tau = t - f - (n - q). Rule V+: vote for pi at slot k iff unvoted at k and parent(pi) is
   (a) own last vote, (b) a known certified proposal at slot >= slot(last vote), or
   (c) anchor(T) for a known T of slot k' >= slot(last vote).
-Claim (Theorem A''): if 2q > n + 3f, certified proposals are totally ordered; honest-only progress
+All reports in T are taken at one slot boundary. Mixed report times are not modelled: see mc_pipeline.py.
+Claim (Theorem A'', with conditions (i) and (ii) of its Remark): if 2q > n + 3f, certified proposals are totally ordered; honest-only progress
 resumes after any timeout (q <= n - f).
 """
 import random, statistics, sys

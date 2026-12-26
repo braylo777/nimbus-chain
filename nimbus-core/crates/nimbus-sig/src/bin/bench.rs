@@ -2,18 +2,18 @@
 //! adversarial mixes (one bad signature per batch, 10 % bad, all bad — an invalid-signature flood).
 use ed25519_dalek::{Signer, SigningKey};
 use nimbus_sig::{verify, verify_all, verify_all_with, verify_batch, CheckedKey, Item, SpinPool};
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::time::{Duration, Instant};
 
 fn main() {
     let mut rng = StdRng::seed_from_u64(7);
     let keys: Vec<SigningKey> = (0..4096)
-        .map(|_| SigningKey::from_bytes(&rng.gen()))
+        .map(|_| SigningKey::from_bytes(&rng.random()))
         .collect();
     let n = 20_000usize;
     let base: Vec<Item> = (0..n)
         .map(|i| {
-            let k = &keys[rng.gen_range(0..keys.len())];
+            let k = &keys[rng.random_range(0..keys.len())];
             let mut msg = [0u8; 48];
             msg[..8].copy_from_slice(&(i as u64).to_be_bytes());
             Item {

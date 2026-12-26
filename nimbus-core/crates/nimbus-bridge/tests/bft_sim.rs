@@ -14,7 +14,7 @@ use ed25519_dalek::Signer;
 use nimbus_bridge::*;
 use nimbus_pipeline::Checkpoint;
 use proptest::prelude::*;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::collections::{BTreeMap, HashMap};
 
 const N: u16 = 4;
@@ -116,9 +116,9 @@ fn simulate(
     // Requests: the genuine checkpoint of every slot, and with probability `fabricate_p` a forged one too.
     let mut requests: Vec<Checkpoint> = genuine.clone();
     for ck in &genuine {
-        if net.rng.gen_bool(fabricate_p) {
+        if net.rng.random_bool(fabricate_p) {
             let mut f = *ck;
-            f.receipts_root[net.rng.gen_range(0..48)] ^= 1 + net.rng.gen_range(0..255u8);
+            f.receipts_root[net.rng.random_range(0..48)] ^= 1 + net.rng.random_range(0..255u8);
             f.sig = operator().sign(&f.digest()).to_bytes();
             requests.push(f);
         }
@@ -133,18 +133,18 @@ fn simulate(
         for (&i, h) in &honest {
             let have = h.cert.anchor().len;
             for s in ships.iter().filter(|s| s.to.len > have) {
-                if net.rng.gen_bool(net.drop_p) {
+                if net.rng.random_bool(net.drop_p) {
                     continue;
                 }
                 msgs.push((i, s.clone()));
-                if net.rng.gen_bool(net.dup_p) {
+                if net.rng.random_bool(net.dup_p) {
                     msgs.push((i, s.clone()));
                 }
             }
         }
         // Shuffle: arbitrary reordering.
         for k in (1..msgs.len()).rev() {
-            msgs.swap(k, net.rng.gen_range(0..=k));
+            msgs.swap(k, net.rng.random_range(0..=k));
         }
         for (i, s) in msgs {
             honest.get_mut(&i).unwrap().receive(s);

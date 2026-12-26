@@ -1,7 +1,7 @@
 {
- "label": "mac-m2pro",
- "generated_at": "2026-12-26T00:44:09Z",
- "git_sha": "8ba61eb",
+ "label": "mac-m2pro-r2",
+ "generated_at": "2026-12-26T03:24:39Z",
+ "git_sha": "f141d21",
  "machine": {
   "os": "Darwin 25.6.0",
   "arch": "aarch64",
@@ -23,124 +23,124 @@
  "pipeline_orders": 400000,
  "metrics": {
   "pipeline_slot_100_entries_per_s": {
-   "value": 23412,
+   "value": 23558,
    "unit": "entries/s",
    "command": "PIPELINE_SLOT=100 nimbus-core/target/release/pipeline-bench",
    "what": "signed entries/s end to end, 100 entries per slot, 4 threads, pipelined, one fsync per slot",
    "n": 10,
-   "median": 23412,
-   "min": 21789,
-   "max": 24426
+   "median": 23558,
+   "min": 22070,
+   "max": 24663
   },
   "pipeline_slot_100_ms_per_slot": {
-   "value": 4.271,
+   "value": 4.245,
    "unit": "ms/slot",
    "command": "PIPELINE_SLOT=100 nimbus-core/target/release/pipeline-bench",
    "what": "average time per slot at 100 entries per slot (slot size ÷ entries/s; not a latency)",
    "n": 10,
-   "median": 4.271,
-   "min": 4.094,
-   "max": 4.589
+   "median": 4.245,
+   "min": 4.055,
+   "max": 4.531
   },
   "pipeline_slot_1000_entries_per_s": {
-   "value": 92852,
+   "value": 98515,
    "unit": "entries/s",
    "command": "PIPELINE_SLOT=1000 nimbus-core/target/release/pipeline-bench",
    "what": "signed entries/s end to end, 1,000 entries per slot, 4 threads, pipelined, one fsync per slot",
    "n": 10,
-   "median": 92852,
-   "min": 77259,
-   "max": 96961
+   "median": 98515,
+   "min": 95382,
+   "max": 100598
   },
   "pipeline_slot_1000_ms_per_slot": {
-   "value": 10.77,
+   "value": 10.151,
    "unit": "ms/slot",
    "command": "PIPELINE_SLOT=1000 nimbus-core/target/release/pipeline-bench",
    "what": "average time per slot at 1,000 entries per slot (slot size ÷ entries/s; not a latency)",
    "n": 10,
-   "median": 10.77,
-   "min": 10.313,
-   "max": 12.943
+   "median": 10.151,
+   "min": 9.941,
+   "max": 10.484
   },
   "pipeline_slot_20000_entries_per_s": {
-   "value": 209268,
+   "value": 249238,
    "unit": "entries/s",
    "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
    "what": "signed entries/s end to end, 20,000 entries per slot, 4 threads, pipelined, one fsync per slot",
    "n": 10,
-   "median": 209268,
-   "min": 105507,
-   "max": 223672
+   "median": 249238,
+   "min": 232590,
+   "max": 268512
   },
   "pipeline_slot_20000_ms_per_slot": {
-   "value": 95.578,
+   "value": 80.248,
    "unit": "ms/slot",
    "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
    "what": "average time per slot at 20,000 entries per slot (slot size ÷ entries/s; not a latency)",
    "n": 10,
-   "median": 95.578,
-   "min": 89.417,
-   "max": 189.561
+   "median": 80.248,
+   "min": 74.485,
+   "max": 85.988
   },
   "pipeline_entries_per_s_4t": {
-   "value": 209268,
+   "value": 249238,
    "unit": "entries/s",
    "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
    "what": "signed entries/s end to end (verify, admit, journal + fsync, match, receipts, checkpoint), 4 threads, pipelined",
    "n": 10,
-   "median": 209268,
-   "min": 105507,
-   "max": 223672
+   "median": 249238,
+   "min": 232590,
+   "max": 268512
   },
   "pipeline_entries_per_s_4t_2replicas": {
-   "value": 176105,
+   "value": 214147,
    "unit": "entries/s",
    "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
    "what": "same, 2 local journal replicas both required",
    "n": 10,
-   "median": 176105,
-   "min": 109625,
-   "max": 186711
+   "median": 214147,
+   "min": 202870,
+   "max": 222295
   },
   "pipeline_baseline_entries_per_s": {
-   "value": 17762,
+   "value": 18390,
    "unit": "entries/s",
    "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
    "what": "sequential single-verification baseline",
    "n": 10,
-   "median": 17762,
-   "min": 10358,
-   "max": 18257
+   "median": 18390,
+   "min": 17549,
+   "max": 18859
   },
   "receipt_agent_check_us": {
-   "value": 68.2,
+   "value": 62.9,
    "unit": "µs",
    "command": "PIPELINE_SLOT=20000 nimbus-core/target/release/pipeline-bench",
    "what": "agent-side receipt-proof check",
    "n": 10,
-   "median": 68.2,
-   "min": 66.4,
-   "max": 128.9
+   "median": 62.9,
+   "min": 61.7,
+   "max": 75.0
   },
   "match_ns_per_op": {
-   "value": 111.3,
+   "value": 103.5,
    "unit": "ns/op",
    "command": "nimbus-core/target/release/match-bench",
    "what": "single-market matching cost per operation",
    "n": 10,
-   "median": 111.3,
-   "min": 99.5,
-   "max": 268.2
+   "median": 103.5,
+   "min": 95.8,
+   "max": 127.1
   },
   "match_16_markets_mops": {
-   "value": 24.63,
+   "value": 26.5,
    "unit": "M ops/s",
    "command": "nimbus-core/target/release/match-bench",
    "what": "16 markets matched in parallel",
    "n": 10,
-   "median": 24.63,
-   "min": 7.08,
-   "max": 27.13
+   "median": 26.5,
+   "min": 23.37,
+   "max": 29.05
   },
   "lightclient_proof_kb_n21": {
    "value": 1.92,
@@ -153,35 +153,35 @@
    "max": 1.92
   },
   "lightclient_verify_ms_n21": {
-   "value": 0.47,
+   "value": 0.45,
    "unit": "ms",
    "command": "nimbus-core/target/release/lc-bench",
    "what": "finality proof verification p50, one core, native",
    "n": 10,
-   "median": 0.47,
-   "min": 0.46,
-   "max": 0.48
+   "median": 0.45,
+   "min": 0.45,
+   "max": 0.46
   },
   "sha384_us_per_hash": {
-   "value": 0.298,
+   "value": 0.117,
    "unit": "µs/hash",
    "command": "nimbus-core/target/release/hash-bench",
    "what": "domain-separated SHA-384 Merkle hashing, one core",
    "n": 10,
-   "median": 0.298,
-   "min": 0.293,
-   "max": 0.336
+   "median": 0.117,
+   "min": 0.113,
+   "max": 0.12
   },
   "journal_records_per_s_fsync256": {
-   "value": 50300,
+   "value": 50686,
    "unit": "records/s",
    "command": "nimbus-core/target/release/journal-bench",
    "what": "journal append with fsync every 256 records",
    "n": 10,
-   "median": 50300,
-   "min": 42633,
-   "max": 51148
+   "median": 50686,
+   "min": 45527,
+   "max": 60849
   }
  },
- "source": "results/bench-2026-12-26-mac-m2pro.json"
+ "source": "results/bench-2026-12-26-mac-m2pro-r2.json"
 }

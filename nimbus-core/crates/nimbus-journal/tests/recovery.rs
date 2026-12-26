@@ -3,7 +3,7 @@ use nimbus_journal::*;
 use nimbus_match::{Exchange, Op, Side, Tif};
 use nimbus_order::{Admission, Entry, Intent, SignedOrder};
 use proptest::prelude::*;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::path::{Path, PathBuf};
 
 fn path(tag: &str) -> PathBuf {
@@ -35,19 +35,19 @@ fn live_run(p: &Path, n: usize, seed: u64) -> ([u8; 48], Vec<SigningKey>) {
     let (mut j, rec) = Journal::open(p, 64).unwrap();
     assert!(rec.records.is_empty());
     for i in 0..n {
-        let a = rng.gen_range(0..4u32);
-        let market = rng.gen_range(0..3u32);
+        let a = rng.random_range(0..4u32);
+        let market = rng.random_range(0..3u32);
         let it = Intent {
             market,
             acct: a,
-            side: if rng.gen_bool(0.5) {
+            side: if rng.random_bool(0.5) {
                 Side::Bid
             } else {
                 Side::Ask
             },
-            price: rng.gen_range(95..106),
-            qty: rng.gen_range(1..20),
-            tif: if rng.gen_bool(0.2) {
+            price: rng.random_range(95..106),
+            qty: rng.random_range(1..20),
+            tif: if rng.random_bool(0.2) {
                 Tif::Ioc
             } else {
                 Tif::Gtc

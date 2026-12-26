@@ -11,9 +11,9 @@ nimbus-order = { path = "../nimbus-order" }
 nimbus-match = { path = "../nimbus-match" }
 
 [dev-dependencies]
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }
 proptest = "1"
-rand = "0.8"
+rand = "0.10"
 
 [[bin]]
 name = "journal-bench"

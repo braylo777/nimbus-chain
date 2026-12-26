@@ -75,7 +75,7 @@ fn batch_ok(items: &[Item], idx: &[u32]) -> bool {
             &it.msg[..],
         ));
     }
-    v.verify(rand::thread_rng()).is_ok()
+    v.verify(rand::rng()).is_ok()
 }
 
 /// Is every item valid? One batch; equivalent to checking each singly (up to 2⁻¹²⁸).

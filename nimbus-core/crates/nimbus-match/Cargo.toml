@@ -6,14 +6,14 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
-rand = "0.8"
+rand = "0.10"
 nimbus-hash = { path = "../nimbus-hash" }
 rayon = "1.10"
 rustc-hash = "2"
 
 [dev-dependencies]
 proptest = "1"
-rand = "0.8"
+rand = "0.10"
 
 [[bin]]
 name = "match-bench"
