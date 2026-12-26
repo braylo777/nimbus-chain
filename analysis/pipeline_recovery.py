@@ -15,7 +15,7 @@ Modes (the `recovery` argument):
   "V+"       Rule V+ with conditions (i) and (ii): clause (c) only if slot(last vote) <= k'. Honest votes go in slot order
              and a report for slot k' is made in slot k' + L, so condition (i) holds.
   "V+pause"  the same rule and the pause of Proposition N: after a timeout, no honest vote until the last slot with
-             honest votes, m, has a timeout certificate or a known certificate
+             honest votes, m, has a timeout certificate or a known certificate. A slot that a pause skips starts no pause.
 Claim (Theorem A''): if 2q > n + 3f, certified proposals are totally ordered. "V+" alone can stop: see the table.
 Column "tail": 10 more slots with honest leaders only (the Byzantine validators do not vote). It counts the runs with no certificate in them.
 """
