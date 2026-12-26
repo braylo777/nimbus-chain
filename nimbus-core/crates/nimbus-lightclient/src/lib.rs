@@ -303,7 +303,7 @@ mod tests {
     use super::testkit::build;
     use super::*;
     use ed25519_dalek::SigningKey;
-    use rand::{rngs::StdRng, Rng, SeedableRng};
+    use rand::{rngs::StdRng, RngExt, SeedableRng};
 
     fn setup(n: usize, m: usize) -> (Vec<SigningKey>, ValidatorSet, Vec<Vec<u8>>) {
         let mut rng = StdRng::seed_from_u64(1);
@@ -342,20 +342,20 @@ mod tests {
             let mut p = base.clone();
             match t % 9 {
                 0 => {
-                    let i = rng.gen_range(0..p.op.len());
-                    p.op[i] ^= 1 << rng.gen_range(0..8);
+                    let i = rng.random_range(0..p.op.len());
+                    p.op[i] ^= 1 << rng.random_range(0..8);
                 }
                 1 => {
-                    let j = rng.gen_range(0..p.path.len());
-                    p.path[j][rng.gen_range(0..48)] ^= 1;
+                    let j = rng.random_range(0..p.path.len());
+                    p.path[j][rng.random_range(0..48)] ^= 1;
                 }
                 2 => {
-                    let i = rng.gen_range(0..HEADER_LEN);
-                    p.header[i] ^= 1 << rng.gen_range(0..8);
+                    let i = rng.random_range(0..HEADER_LEN);
+                    p.header[i] ^= 1 << rng.random_range(0..8);
                 }
                 3 => {
-                    let j = rng.gen_range(0..p.cert.sigs.len());
-                    p.cert.sigs[j].1[rng.gen_range(0..64)] ^= 1;
+                    let j = rng.random_range(0..p.cert.sigs.len());
+                    p.cert.sigs[j].1[rng.random_range(0..64)] ^= 1;
                 }
                 4 => {
                     p.cert.sigs.pop();

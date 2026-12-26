@@ -83,7 +83,7 @@ fn listen(path: &str) -> UnixListener {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if let Some(path) = arg(&args, "--gen-key") {
-        let k = SigningKey::generate(&mut rand::rngs::OsRng);
+        let k = SigningKey::generate(&mut rand::rand_core::UnwrapErr(rand::rngs::SysRng));
         std::fs::write(&path, hex::encode(k.to_bytes())).unwrap_or_else(|e| die(&e.to_string()));
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
             .unwrap_or_else(|e| die(&e.to_string()));

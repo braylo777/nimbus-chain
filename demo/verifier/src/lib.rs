@@ -111,12 +111,16 @@ mod rng {
     extern "C" {
         fn random_fill(ptr: *mut u8, len: usize);
     }
-    fn host_random(buf: &mut [u8]) -> Result<(), getrandom::Error> {
-        // SAFETY: the host writes exactly `len` bytes into our buffer.
-        unsafe { random_fill(buf.as_mut_ptr(), buf.len()) };
+    /// The hook of getrandom's custom backend. `.cargo/config.toml` in this package selects that backend.
+    #[no_mangle]
+    unsafe extern "Rust" fn __getrandom_v03_custom(
+        dest: *mut u8,
+        len: usize,
+    ) -> Result<(), getrandom::Error> {
+        // SAFETY: getrandom passes a buffer of `len` bytes, and the host writes exactly `len` bytes into it.
+        unsafe { random_fill(dest, len) };
         Ok(())
     }
-    getrandom::register_custom_getrandom!(host_random);
 }
 
 #[cfg(test)]

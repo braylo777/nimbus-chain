@@ -1,35 +1,35 @@
 //! Throughput benchmark: single-market ns/op and multi-market parallel ops/s.
 use nimbus_match::*;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::time::Instant;
 
 fn gen(rng: &mut StdRng, mid: &mut i64) -> Op {
-    let acct = rng.gen_range(0..64u32);
-    let r: u32 = rng.gen_range(0..100);
-    *mid = (*mid + rng.gen_range(-1..=1)).clamp(900, 1100);
+    let acct = rng.random_range(0..64u32);
+    let r: u32 = rng.random_range(0..100);
+    *mid = (*mid + rng.random_range(-1..=1)).clamp(900, 1100);
     if r < 60 {
-        let bid = rng.gen_bool(0.5);
-        let off = rng.gen_range(0..20i64) - 2;
+        let bid = rng.random_bool(0.5);
+        let off = rng.random_range(0..20i64) - 2;
         let price = if bid { *mid - off } else { *mid + off } as u64;
         Op::Order {
             acct,
             side: if bid { Side::Bid } else { Side::Ask },
             price,
-            qty: rng.gen_range(1..100),
+            qty: rng.random_range(1..100),
             tif: Tif::Gtc,
         }
     } else if r < 90 {
         Op::Cancel {
             acct,
-            id: rng.gen_range(1..200_000),
+            id: rng.random_range(1..200_000),
         }
     } else {
-        let bid = rng.gen_bool(0.5);
+        let bid = rng.random_bool(0.5);
         Op::Order {
             acct,
             side: if bid { Side::Bid } else { Side::Ask },
             price: if bid { 2000 } else { 1 },
-            qty: rng.gen_range(1..50),
+            qty: rng.random_range(1..50),
             tif: Tif::Ioc,
         }
     }

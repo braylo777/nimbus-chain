@@ -15,12 +15,13 @@ cmp /tmp/nimbus-analysis/fee_mc.json analysis/fee_mc.json
 ```
 
 Python 3.10 or later. `retention_mc.py`, `snapshot_mc.py` and `snapshot_stall_mc.py` also need `numpy`.
-`journal_extractor.py` draws its records from `os.urandom`, so its journal counts change on each run and `cmp` fails.
-The count that must repeat is `extracted`: 12 of 12 at each k. The other random scripts set a fixed seed.
+The random scripts set a fixed seed. `journal_extractor.py` makes 200 runs at each k and extracts a collision in each one.
+`mc_single_slot.py` and `mc_pipeline.py` are exhaustive and use no random numbers. Add `--check` to compare with the
+saved JSON and write nothing. `mc_pipeline.py` needs about 2.2 GB of memory. They check small cases only. They are not proofs.
 `certify_mc.py` can differ from the saved JSON in the last digit of one value (floating-point rounding).
 `engine_mc.py`, `engine_dispatch_mc.py` and `replication_mc.py` are slow.
 
-## The 12 scripts that the whitepaper cites
+## The 14 scripts that the whitepaper cites
 
 | Script | Backs | Inputs it reads | Writes |
 |---|---|---|---|
@@ -36,6 +37,8 @@ The count that must repeat is `extracted`: 12 of 12 at each k. The other random 
 | `snapshot_stall_mc.py` | §6.6, engine snapshot stall and the 1 ms budget (Prop. Z9) | `recovery_bench.json` | `snapshot_stall_mc.json` |
 | `registry18.py` | Appendix B, engine hash-input layouts (Lemma 9″) | `registry_vectors.json` | `registry18.json` |
 | `journal_extractor.py` | Appendix B, journal-chain extractor on truncated SHA-384 (Lemma 9‴) | none | `journal_extractor.json` |
+| `mc_single_slot.py` | §4.1, every vote pattern in one slot for n = 3–8 (Theorem B) | none | `mc_single_slot.json` |
+| `mc_pipeline.py` | §4.5, every reachable state for n = 6, f = 1, 3 slots (Theorem A′; Theorem A″, which needs two conditions that Rule V+ as written does not state) | none | `mc_pipeline.json` |
 
 ## Other files
 

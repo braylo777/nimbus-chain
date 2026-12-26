@@ -5,7 +5,7 @@ use nimbus_hash::Hash;
 use nimbus_match::{Balance, Exchange, Op, Outcome, Side, Tif};
 use nimbus_order::*;
 use nimbus_pipeline::*;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use std::path::{Path, PathBuf};
 
 const MARKETS: u32 = 4;
@@ -131,45 +131,46 @@ impl Clients {
         let mut out = Vec::with_capacity(n);
         for _ in 0..n {
             // Mostly funded genesis accounts; cancels usually target an order learned from receipts.
-            let kind = rng.gen_range(0..100);
-            let known = (13..=20).contains(&kind) && !self.resting.is_empty() && rng.gen_bool(0.8);
+            let kind = rng.random_range(0..100);
+            let known =
+                (13..=20).contains(&kind) && !self.resting.is_empty() && rng.random_bool(0.8);
             let (a, market, cancel_id) = if known {
                 let (a, m, id) = self
                     .resting
-                    .swap_remove(rng.gen_range(0..self.resting.len()));
+                    .swap_remove(rng.random_range(0..self.resting.len()));
                 (a, m, id)
-            } else if rng.gen_bool(0.85) {
+            } else if rng.random_bool(0.85) {
                 (
-                    rng.gen_range(0..ACCOUNTS),
-                    rng.gen_range(0..MARKETS),
-                    rng.gen_range(1..80),
+                    rng.random_range(0..ACCOUNTS),
+                    rng.random_range(0..MARKETS),
+                    rng.random_range(1..80),
                 )
             } else {
                 (
-                    self.accounts[rng.gen_range(0..self.accounts.len())],
-                    rng.gen_range(0..MARKETS),
-                    rng.gen_range(1..80),
+                    self.accounts[rng.random_range(0..self.accounts.len())],
+                    rng.random_range(0..MARKETS),
+                    rng.random_range(1..80),
                 )
             };
             let peek = self.nonces[&a];
             let intent = Intent {
                 market,
                 acct: a,
-                side: if rng.gen_bool(0.5) {
+                side: if rng.random_bool(0.5) {
                     Side::Bid
                 } else {
                     Side::Ask
                 },
-                price: rng.gen_range(95..106),
-                qty: rng.gen_range(1..400),
-                tif: match rng.gen_range(0..8) {
+                price: rng.random_range(95..106),
+                qty: rng.random_range(1..400),
+                tif: match rng.random_range(0..8) {
                     0 | 1 => Tif::Ioc,
                     2 => Tif::Fok,
                     3 => Tif::PostOnly,
                     _ => Tif::Gtc,
                 },
                 nonce: peek,
-                expiry_slot: slot + rng.gen_range(0..8),
+                expiry_slot: slot + rng.random_range(0..8),
             };
             let action = |kind| Action {
                 market: intent.market,
@@ -207,7 +208,9 @@ impl Clients {
                     expiry_slot: slot + MAX_LIFE + 1,
                     ..intent
                 }),
-                10 => (0..rng.gen_range(0..200)).map(|_| rng.gen()).collect(), // garbage
+                10 => (0..rng.random_range(0..200))
+                    .map(|_| rng.random())
+                    .collect(), // garbage
                 11 => Entry::Order(SignedOrder::sign(intent, &acct_key(a + 1))).to_bytes(), // wrong key
                 12 => Entry::Tick.to_bytes(), // ticks are engine-internal
                 13..=20 => {
@@ -223,8 +226,8 @@ impl Clients {
                 21..=24 => {
                     self.take_nonce(a);
                     let k = ActionKind::Withdraw {
-                        base: rng.gen_range(0..40),
-                        quote: rng.gen_range(1..9_000),
+                        base: rng.random_range(0..40),
+                        quote: rng.random_range(1..9_000),
                     };
                     Entry::Action(SignedAction::sign(action(k), &acct_key(a))).to_bytes()
                 }
@@ -602,11 +605,11 @@ fn pipeline_equals_sequential_reference_and_every_receipt_proves() {
                 if bad.path.is_empty() {
                     bad.receipt.slot += 1;
                 } else {
-                    let j = rng.gen_range(0..bad.path.len());
-                    bad.path[j][rng.gen_range(0..48)] ^= 1;
+                    let j = rng.random_range(0..bad.path.len());
+                    bad.path[j][rng.random_range(0..48)] ^= 1;
                 }
             }
-            _ => bad.checkpoint.receipts_root[rng.gen_range(0..48)] ^= 1,
+            _ => bad.checkpoint.receipts_root[rng.random_range(0..48)] ^= 1,
         }
         assert!(!bad.verify(&pk), "tampered proof accepted (case {})", n % 6);
     }

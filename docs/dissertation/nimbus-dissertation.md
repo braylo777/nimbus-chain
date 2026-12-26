@@ -56,7 +56,7 @@ Part (a) is the subject of the whitepaper's proofs (Theorems A, A\*, B). Parts (
 
 **Byzantine fault tolerance.** PBFT [1] showed that n ≥ 3f + 1 replicas can agree despite f arbitrary faults, with quorums of 2f + 1 whose pairwise intersection contains an honest replica. HotStuff [2] made the protocol linear and pipelined; HotStuff-2 [3] reduced it to two phases while keeping responsiveness. Safety holds always; liveness holds after the global stabilisation time of the partial-synchrony model [4].
 
-**Single-round fast paths.** Protocols in the Votor/Alpenglow pattern finalise in one round when a 4/5 quorum votes, but lose liveness below that threshold. Nimbus runs both paths per slot and takes the first valid certificate (Chapter 3).
+**Single-round fast paths.** Votor, the voting protocol of Alpenglow (SIMD-0326), finalises in one round when a 4/5 quorum votes. It races that round against a slower path of two 60% rounds. Nimbus also races two paths per slot and takes the first valid certificate (Chapter 3). Its slow path uses two 2/3 rounds.
 
 **Merkle commitments.** RFC 6962 [23] defines an unpadded binary Merkle tree split at the largest power of two below the leaf count, with distinct leaf and node prefixes. An audit path of ⌈log₂ m⌉ hashes proves inclusion of one leaf.
 

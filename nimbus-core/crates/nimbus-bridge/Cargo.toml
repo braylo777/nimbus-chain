@@ -12,10 +12,10 @@ nimbus-order = { path = "../nimbus-order" }
 nimbus-pipeline = { path = "../nimbus-pipeline" }
 nimbus-journal = { path = "../nimbus-journal" }
 nimbus-sig = { path = "../nimbus-sig" }
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }
 
 [dev-dependencies]
-rand = "0.8"
+rand = "0.10"
 proptest = "1"
 
 [[bin]]

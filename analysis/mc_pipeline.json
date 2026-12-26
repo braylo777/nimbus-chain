@@ -1,0 +1,338 @@
+[
+ {
+  "rule": "V",
+  "timing": "same",
+  "n": 6,
+  "f": 1,
+  "q": 5,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": true,
+  "states": 42358,
+  "violation": null
+ },
+ {
+  "rule": "V",
+  "timing": "same",
+  "n": 6,
+  "f": 1,
+  "q": 4,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": false,
+  "states": 42358,
+  "violation": null
+ },
+ {
+  "rule": "V+",
+  "timing": "same",
+  "n": 6,
+  "f": 1,
+  "q": 5,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": true,
+  "states": 191698,
+  "violation": null
+ },
+ {
+  "rule": "V+",
+  "timing": "same",
+  "n": 6,
+  "f": 1,
+  "q": 4,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": false,
+  "states": 907,
+  "violation": {
+   "slot": 2,
+   "parents": [
+    null,
+    0,
+    0,
+    0,
+    1
+   ],
+   "slots": [
+    0,
+    1,
+    1,
+    2,
+    2
+   ],
+   "certified": [
+    0,
+    2,
+    4
+   ],
+   "conflict": [
+    2,
+    4
+   ],
+   "honest_before": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "honest_after": [
+    [
+     4
+    ],
+    [
+     4
+    ],
+    [
+     4
+    ],
+    [
+     4
+    ],
+    [
+     4
+    ]
+   ],
+   "anchors": [
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "rule": "V+",
+  "timing": "late",
+  "n": 6,
+  "f": 1,
+  "q": 5,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": true,
+  "states": 672,
+  "violation": {
+   "slot": 2,
+   "parents": [
+    null,
+    0,
+    0,
+    0,
+    0
+   ],
+   "slots": [
+    0,
+    1,
+    1,
+    2,
+    2
+   ],
+   "certified": [
+    0,
+    1,
+    3
+   ],
+   "conflict": [
+    1,
+    3
+   ],
+   "honest_before": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "honest_after": [
+    [
+     0,
+     1,
+     1
+    ],
+    [
+     0,
+     1,
+     3
+    ],
+    [
+     0,
+     1,
+     3
+    ],
+    [
+     0,
+     1,
+     3
+    ],
+    [
+     0,
+     1,
+     3
+    ]
+   ],
+   "anchors": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  }
+ },
+ {
+  "rule": "V+",
+  "timing": "reuse",
+  "n": 6,
+  "f": 1,
+  "q": 5,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": true,
+  "states": 6219,
+  "violation": {
+   "slot": 3,
+   "parents": [
+    null,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0
+   ],
+   "slots": [
+    0,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "certified": [
+    0,
+    4,
+    5
+   ],
+   "conflict": [
+    4,
+    5
+   ],
+   "honest_before": [
+    [
+     0,
+     0,
+     4
+    ],
+    [
+     0,
+     1,
+     4
+    ],
+    [
+     0,
+     1,
+     4
+    ],
+    [
+     0,
+     2,
+     4
+    ],
+    [
+     0,
+     2,
+     4
+    ]
+   ],
+   "honest_after": [
+    [
+     0,
+     0,
+     4,
+     5
+    ],
+    [
+     0,
+     1,
+     4,
+     5
+    ],
+    [
+     0,
+     1,
+     4,
+     5
+    ],
+    [
+     0,
+     2,
+     4,
+     5
+    ],
+    [
+     0,
+     2,
+     4,
+     6
+    ]
+   ],
+   "anchors": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     4
+    ]
+   ]
+  }
+ },
+ {
+  "rule": "V+",
+  "timing": "both",
+  "n": 6,
+  "f": 1,
+  "q": 5,
+  "slots": 3,
+  "condition_2q_gt_n_plus_3f": true,
+  "states": 3224362,
+  "violation": null
+ }
+]

@@ -9,10 +9,10 @@ license.workspace = true
 nimbus-hash = { path = "../nimbus-hash" }
 nimbus-match = { path = "../nimbus-match" }
 nimbus-sig = { path = "../nimbus-sig" }
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }
 rustc-hash = "2"
 rayon = "1.10"
 
 [dev-dependencies]
 proptest = "1"
-rand = "0.8"
+rand = "0.10"

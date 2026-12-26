@@ -10,13 +10,13 @@ nimbus-journal = { path = "../nimbus-journal" }
 nimbus-pipeline = { path = "../nimbus-pipeline" }
 nimbus-sig = { path = "../nimbus-sig" }
 nimbus-hash = { path = "../nimbus-hash" }
-sha2 = "0.10"
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+sha2 = "0.11"
+ed25519-dalek = { version = "3.0.0", features = ["rand_core"] }
 nimbus-order = { path = "../nimbus-order" }
 nimbus-match = { path = "../nimbus-match" }
 
 [dev-dependencies]
-rand = "0.8"
+rand = "0.10"
 
 [[bin]]
 name = "tcp-bench"

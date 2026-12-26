@@ -9,7 +9,7 @@ use nimbus_journal::Journal;
 use nimbus_match::{Exchange, Op, Outcome, Side, Tif};
 use nimbus_order::*;
 use nimbus_pipeline::*;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use rayon::prelude::*;
 use std::time::Instant;
 
@@ -45,7 +45,7 @@ fn main() {
     let per_slot = env("PIPELINE_SLOT", 20_000);
     let mut rng = StdRng::seed_from_u64(42);
     let keys: Vec<SigningKey> = (0..ACCOUNTS)
-        .map(|_| SigningKey::from_bytes(&rng.gen()))
+        .map(|_| SigningKey::from_bytes(&rng.random()))
         .collect();
     let bridge: Vec<SigningKey> = (77..80u8)
         .map(|b| SigningKey::from_bytes(&[b; 32]))
@@ -70,15 +70,15 @@ fn main() {
     let plans: Vec<(u64, Plan)> = (0..total)
         .map(|i| {
             let slot = 1 + (i / per_slot) as u64;
-            let m = rng.gen_range(0..MARKETS);
+            let m = rng.random_range(0..MARKETS);
             let placed = owner[m as usize].len() as u64;
-            let roll = rng.gen_range(0..100);
+            let roll = rng.random_range(0..100);
             let mut take = |a: u32| {
                 nonces[a as usize] += 1;
                 nonces[a as usize] - 1
             };
             if roll < 5 && placed > 10 {
-                let id = rng.gen_range(placed.saturating_sub(2_000).max(1)..=placed);
+                let id = rng.random_range(placed.saturating_sub(2_000).max(1)..=placed);
                 let a = owner[m as usize][id as usize - 1];
                 let kind = ActionKind::Cancel { order_id: id };
                 return (
@@ -92,7 +92,7 @@ fn main() {
                     }),
                 );
             }
-            let a = rng.gen_range(0..ACCOUNTS);
+            let a = rng.random_range(0..ACCOUNTS);
             if roll < 8 {
                 let kind = ActionKind::Withdraw {
                     base: 1,
@@ -133,20 +133,20 @@ fn main() {
                 Plan::Order(Intent {
                     market: m,
                     acct: a,
-                    side: if rng.gen_bool(0.5) {
+                    side: if rng.random_bool(0.5) {
                         Side::Bid
                     } else {
                         Side::Ask
                     },
-                    price: rng.gen_range(990..1011),
-                    qty: rng.gen_range(1..50),
-                    tif: if rng.gen_bool(0.2) {
+                    price: rng.random_range(990..1011),
+                    qty: rng.random_range(1..50),
+                    tif: if rng.random_bool(0.2) {
                         Tif::Ioc
                     } else {
                         Tif::Gtc
                     },
                     nonce: take(a),
-                    expiry_slot: slot + rng.gen_range(0..20),
+                    expiry_slot: slot + rng.random_range(0..20),
                 }),
             )
         })
