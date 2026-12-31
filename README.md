@@ -37,17 +37,18 @@
 ## Evidence, labelled
 | Kind | What | Where |
 |---|---|---|
-| Proved (for the specified protocol, on paper) | root binding at f < 1/3; light-client soundness | whitepaper §4.1, Theorems A, A\*, B; Prop. V |
+| Proved (for the specified protocol, on paper) | root binding at f < 1/3; light-client soundness for 1 operation, if the reader already has the right validator set. No code checks a change of that set | whitepaper §4.1, Theorems A, A\*, B; Prop. V |
+| Tested | a proof signed for a bound set is refused for another chain, epoch, validator set or batch size (4 of 4). Legacy proofs, such as the demo tape and the escrow receipts, do not sign these values | `nimbus-core/crates/nimbus-lightclient/tests/context.rs` |
 | Simulated | checkpoint co-signing by certifiers (not the consensus protocol), f = 1 of 4, lossy/reordering network: safety + liveness proptests | `nimbus-core/crates/nimbus-bridge/tests/bft_sim.rs` |
 | Simulated | deterministic replay: same input ⇒ same journal + checkpoints in both batching modes | `nimbus-core/crates/nimbus-bridge/tests/replay.rs` |
 | Measured | throughput, matching, proof size and verify time (table above) | `results/*.json` ← `make metrics` |
 | Fuzzed | 4 targets, 0 crashes required | `.github/workflows/fuzz.yml` |
 
 ## Example: signed receipts for a vehicle escrow (2026-12-26)
-- **Result:** 3 of 3 made-up sales and 10 of 10 events verify offline. For each sale, 20 of 20 edits to event fields are refused. 4 of 4 demo keys must sign; 2 or 3 are refused.
+- **Result:** 3 of 3 made-up sales and 10 of 10 events verify offline. For each sale, 20 of 20 edits to event fields are refused. A sale with 1 event missing or shown 2 times is refused (10 of 10 and 10 of 10). 4 of 4 demo keys must sign; 2 or 3 are refused.
 - **Size:** a proof is 602 or 650 bytes and takes about 0.14 ms to check.
-- **Limit:** the receipt shows that the 4 demo keys signed the events. It does not prove that Solana ran them. The keys and sales are made up.
-- **Next target:** receipts from a public Solana test network. 313 tests pass at `d164314`. Results: [results/escrow_receipt.json](results/escrow_receipt.json).
+- **Limit:** the receipt shows that the 4 demo keys signed the events. It does not prove that Solana ran them. 1 receipt shows 1 event; only the check of all receipts of a sale shows that no signed event is missing. The keys and sales are made up.
+- **Next target:** receipts from a public Solana test network. 328 tests pass at `5accc12`. Results: [results/escrow_receipt.json](results/escrow_receipt.json).
 
 ## Build and test
 ```bash
