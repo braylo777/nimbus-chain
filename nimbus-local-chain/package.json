@@ -13,8 +13,33 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "ethers": "^6.17.0",
-    "hardhat": "^2.29.1",
+    "ethers": "^6.18.0",
+    "hardhat": "^2.30.0",
     "solc": "^0.8.26"
+  },
+  "overrides": {
+    "@sentry/node": {
+      "cookie": "^0.7.2"
+    },
+    "adm-zip": "^0.6.1",
+    "cross-spawn": "^7.1.1",
+    "diff": "^8.0.3",
+    "follow-redirects": "^1.16.2",
+    "glob": "^15.0.14",
+    "js-yaml": "^4.3.3",
+    "minimatch": "^11.0.8",
+    "serialize-javascript": "^7.1.3",
+    "tmp": "^0.2.6",
+    "undici": "^6.29.1",
+    "ethers": {
+      "ws": "^8.23.4"
+    },
+    "hardhat": {
+      "ws": "^7.5.16",
+      "semver": "^6.3.2"
+    },
+    "solc": {
+      "semver": "^5.7.3"
+    }
   }
 }
