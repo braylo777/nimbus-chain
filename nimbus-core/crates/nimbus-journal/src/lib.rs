@@ -11,6 +11,8 @@
 //! `durable_len` is the watermark below which records survive a crash — acknowledge nothing above it.
 //! Anchors: a chain alone cannot reveal that whole records were cut from its *end*. `open_anchored` takes a
 //! previously published `(len, head)` and fails unless the journal still contains that exact prefix.
+//! Holes: a power cut can lose an earlier page of a write and keep a later one. `open` refuses such a file; `recover`
+//! cuts it at the first bad record, but only behind an anchor that covers everything already acknowledged.
 #![forbid(unsafe_code)]
 
 use nimbus_hash::{hash_tagged, Hash};
@@ -91,6 +93,12 @@ impl From<std::io::Error> for JournalError {
     fn from(e: std::io::Error) -> Self {
         JournalError::Io(e)
     }
+}
+
+/// Make the directory entry of a new file durable: without it a power cut can lose the whole file, synced or not.
+pub fn sync_parent(path: &Path) -> std::io::Result<()> {
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
+    File::open(dir.unwrap_or(Path::new(".")))?.sync_all()
 }
 
 pub fn replication_body(
@@ -255,7 +263,8 @@ pub struct Journal {
 #[derive(Debug)]
 pub struct Recovery {
     pub records: Vec<Record>,
-    /// Bytes of an incomplete trailing record that were discarded (crash mid-write).
+    /// Bytes discarded at the end: an incomplete trailing record (crash mid-write), or for `recover` everything from
+    /// the first bad record on.
     pub truncated_bytes: u64,
     pub head: Hash,
     /// `chain[i]` is the chain hash after record i (for checking checkpoints taken at any length).
@@ -267,7 +276,7 @@ pub struct Recovery {
 impl Journal {
     /// Open (or create) a journal, verify the full chain, and truncate an incomplete tail.
     pub fn open(path: &Path, sync_every: usize) -> Result<(Journal, Recovery), JournalError> {
-        Self::open_inner(path, sync_every, None)
+        Self::open_inner(path, sync_every, None, false)
     }
 
     /// `open`, and additionally require the exact prefix committed to by `anchor`.
@@ -276,7 +285,20 @@ impl Journal {
         sync_every: usize,
         anchor: &Anchor,
     ) -> Result<(Journal, Recovery), JournalError> {
-        Self::open_inner(path, sync_every, Some(anchor))
+        Self::open_inner(path, sync_every, Some(anchor), false)
+    }
+
+    /// Repair a journal that `open` refuses because a crash damaged records nobody was told about. `durable_anchor`
+    /// is the newest anchor whose records were acknowledged (taken after `sync`). If the file still holds exactly
+    /// that prefix, it is cut at the first bad record after it, and `truncated_bytes` tells how much was discarded;
+    /// later records are lost even if they are intact, since the chain to them is broken. Damage before the anchor, a
+    /// different prefix and a missing file are errors and leave the disk as it was.
+    pub fn recover(
+        path: &Path,
+        sync_every: usize,
+        durable_anchor: &Anchor,
+    ) -> Result<(Journal, Recovery), JournalError> {
+        Self::open_inner(path, sync_every, Some(durable_anchor), true)
     }
 
     /// Resume at a trusted position: `anchor` (length, head) of this file, `bytes` its byte length there and
@@ -328,15 +350,20 @@ impl Journal {
         path: &Path,
         sync_every: usize,
         anchor: Option<&Anchor>,
+        repair: bool,
     ) -> Result<(Journal, Recovery), JournalError> {
         let mut file = OpenOptions::new()
             .read(true)
             .write(true)
-            .create(true)
+            .create(!repair)
             .truncate(false)
             .open(path)?;
+        let acknowledged = anchor.map_or(0, |a| a.len);
         let mut buf = Vec::new();
         file.read_to_end(&mut buf)?;
+        if buf.is_empty() {
+            sync_parent(path)?; // new, or created just before a crash
+        }
         let mut head = genesis_chain();
         let mut records = Vec::new();
         let mut chain = Vec::new();
@@ -347,9 +374,10 @@ impl Journal {
         while off < buf.len() {
             let i = records.len() as u64;
             let rest = buf.len() - off;
-            // A crash leaves at most one partial record, written front to back.
-            match parse_record(&buf[off..], &head, i, last_slot)? {
-                Some((total, rec, next)) => {
+            // A crash leaves at most one partial record, written front to back; `recover` also accepts other damage
+            // after the acknowledged prefix.
+            match parse_record(&buf[off..], &head, i, last_slot) {
+                Ok(Some((total, rec, next))) => {
                     last_slot = rec.slot;
                     records.push(rec);
                     head = next;
@@ -357,11 +385,16 @@ impl Journal {
                     off += total;
                     offsets.push(off as u64);
                 }
-                None if rest < MAX_RECORD_LEN => {
+                Ok(None) if rest < MAX_RECORD_LEN => {
                     truncated = rest as u64;
                     break;
                 }
-                None => return Err(JournalError::Corrupt { seq: i }),
+                Ok(None) | Err(_) if repair && i >= acknowledged => {
+                    truncated = rest as u64;
+                    break;
+                }
+                Ok(None) => return Err(JournalError::Corrupt { seq: i }),
+                Err(e) => return Err(e),
             }
         }
         let full = records.len();
