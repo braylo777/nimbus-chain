@@ -13,15 +13,15 @@
 <!-- metrics:begin -->
 | Metric | Value |
 |---|---|
-| Throughput (end to end, 4 threads, pipelined, one fsync per slot) | 249,238 signed entries/s |
-| Same, with 2 journal replicas required | 214,147 entries/s |
-| Entries per slot | 100: 23,558 entries/s, 4.245 ms per slot · 1,000: 98,515 entries/s, 10.151 ms per slot · 20,000: 249,238 entries/s, 80.248 ms per slot |
-| Order matching | 103.5 ns/op single market · 26.5 M ops/s across 16 markets |
+| Throughput (end to end, 4 threads, pipelined, one fsync per slot) | 268,268 signed entries/s |
+| Same, with 2 journal replicas required | 220,145 entries/s |
+| Entries per slot | 100: 22,330 entries/s, 4.481 ms per slot · 1,000: 99,546 entries/s, 10.046 ms per slot · 20,000: 268,268 entries/s, 74.554 ms per slot |
+| Order matching | 93.9 ns/op single market · 28.95 M ops/s across 16 markets |
 | Light-client proof (21 validators) | 1.92 KB, verified in 0.45 ms (native, one core) |
-| Agent receipt check | 62.9 µs |
-| Tests | 311 Rust tests across 12 crates + 4 fuzz targets |
+| Agent receipt check | 61.0 µs |
+| Tests | 329 Rust tests across 12 crates + 4 fuzz targets |
 
-*Measured 2026-12-26 on Apple M2 Pro (12 cores, Darwin 25.6.0, rustc 1.100.0 (0ef1bc386 2026-11-09)), commit `f141d21`, real hardware (not simulated), median of 10 runs (min and max in the JSON). Source: [`results/metrics.json`](results/metrics.json) ← `make metrics`. Cloud-VM run: `results/bench-*-gha-ubuntu.json`.*
+*Measured 2026-12-31 on Apple M2 Pro (12 cores, Darwin 25.6.0, rustc 1.100.0 (0ef1bc386 2026-11-09)), commit `c06b191`, real hardware (not simulated), median of 10 runs (min and max in the JSON). Source: [`results/metrics.json`](results/metrics.json) ← `make metrics`. Cloud-VM run: `results/bench-*-gha-ubuntu.json`.*
 <!-- metrics:end -->
 
 ## What is here

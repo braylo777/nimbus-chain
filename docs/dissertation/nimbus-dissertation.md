@@ -38,7 +38,7 @@ Autonomous agents now place and cancel orders faster than a person can read them
 
 **Thesis.** A trading tape for agents can be (a) certified by a Byzantine-fault-tolerant validator set with deterministic finality, (b) executed by an engine whose every output is reproducible from a replicated journal, and (c) verified by a small client from a proof of a few kilobytes — and the engine side of this can run at more than 10⁵ signed entries per second on a laptop-class CPU.
 
-Part (a) is the subject of the whitepaper's proofs (Theorems A, A\*, B). Parts (b) and (c) are the subject of this work: they are implemented, tested (311 tests, 4 fuzz targets) and measured.
+Part (a) is the subject of the whitepaper's proofs (Theorems A, A\*, B). Parts (b) and (c) are the subject of this work: they are implemented, tested (329 tests, 4 fuzz targets) and measured.
 
 **Contributions of this dissertation.**
 
@@ -162,24 +162,24 @@ Every effect returns a receipt with the account's post-trade balance and a Merkl
 All numbers below are produced by `make metrics` (`scripts/bench_json.py`), which runs the engine's own benchmark binaries and writes `results/bench-<date>-<machine>.json` and `results/metrics.json`. This table is regenerated from those files by `scripts/readme_numbers.py`, and CI fails if the text and the JSON differ. All are measurements on real hardware; none is simulated.
 
 <!-- dissertation-metrics:begin -->
-| Metric | Apple M2 Pro, 12 cores (2026-12-26, `f141d21`) | AMD EPYC 9V45 96-Core Processor, 4 cores (2026-11-24, `e915b47`) |
+| Metric | Apple M2 Pro, 12 cores (2026-12-31, `c06b191`) | AMD EPYC 9V45 96-Core Processor, 4 cores (2026-11-24, `e915b47`) |
 |---|---|---|
-| signed entries/s end to end, 100 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 23,558 | — |
-| average time per slot at 100 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 4.245 | — |
-| signed entries/s end to end, 1,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 98,515 | — |
-| average time per slot at 1,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 10.151 | — |
-| signed entries/s end to end, 20,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 249,238 | — |
-| average time per slot at 20,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 80.248 | — |
-| signed entries/s end to end (verify, admit, journal + fsync, match, receipts, checkpoint), 4 threads, pipelined (entries/s) | 249,238 | 220,010 |
-| same, 2 local journal replicas both required (entries/s) | 214,147 | 172,289 |
-| sequential single-verification baseline (entries/s) | 18,390 | 30,280 |
-| agent-side receipt-proof check (µs) | 62.9 | 39.0 |
-| single-market matching cost per operation (ns/op) | 103.5 | 75.4 |
-| 16 markets matched in parallel (M ops/s) | 26.5 | 21.11 |
+| signed entries/s end to end, 100 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 22,330 | — |
+| average time per slot at 100 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 4.481 | — |
+| signed entries/s end to end, 1,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 99,546 | — |
+| average time per slot at 1,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 10.046 | — |
+| signed entries/s end to end, 20,000 entries per slot, 4 threads, pipelined, one fsync per slot (entries/s) | 268,268 | — |
+| average time per slot at 20,000 entries per slot (slot size ÷ entries/s; not a latency) (ms/slot) | 74.554 | — |
+| signed entries/s end to end (verify, admit, journal + fsync, match, receipts, checkpoint), 4 threads, pipelined (entries/s) | 268,268 | 220,010 |
+| same, 2 local journal replicas both required (entries/s) | 220,145 | 172,289 |
+| sequential single-verification baseline (entries/s) | 18,820 | 30,280 |
+| agent-side receipt-proof check (µs) | 61.0 | 39.0 |
+| single-market matching cost per operation (ns/op) | 93.9 | 75.4 |
+| 16 markets matched in parallel (M ops/s) | 28.95 | 21.11 |
 | finality proof size, 21 validators (quorum 17) (KB) | 1.92 | 1.92 |
 | finality proof verification p50, one core, native (ms) | 0.45 | 0.28 |
-| domain-separated SHA-384 Merkle hashing, one core (µs/hash) | 0.117 | 0.163 |
-| journal append with fsync every 256 records (records/s) | 50,686 | 424,389 |
+| domain-separated SHA-384 Merkle hashing, one core (µs/hash) | 0.114 | 0.163 |
+| journal append with fsync every 256 records (records/s) | 39,900 | 424,389 |
 
 *Sources: `results/metrics.json`, `results/bench-2026-11-24-gha-ubuntu.json`. Commands: `make metrics` (reference), `.github/workflows/bench.yml` (cloud VM).*
 <!-- dissertation-metrics:end -->
@@ -188,7 +188,7 @@ All numbers below are produced by `make metrics` (`scripts/bench_json.py`), whic
 
 **What is not measured here.** Wide-area latency, the full consensus protocol, and acknowledgement p99 on dedicated hosts. The whitepaper's §6.4 sub-millisecond results are simulations; its §6.6 model says a 1 ms acknowledgement needs 0.25 ms slots and a ≤ 50 µs durable flush, which neither machine above provides.
 
-**Tests.** 311 tests from the test runner (`python3 scripts/count_tests.py`), across all twelve crates: unit, property, differential, simulated-network and end-to-end tests. CI runs them on Ubuntu and macOS, with line coverage held at ≥ 90 %.
+**Tests.** 329 tests from the test runner (`python3 scripts/count_tests.py`), across all twelve crates: unit, property, differential, simulated-network and end-to-end tests. CI runs them on Ubuntu and macOS, with line coverage held at ≥ 90 %.
 
 ## 10 · Security and fuzzing
 
