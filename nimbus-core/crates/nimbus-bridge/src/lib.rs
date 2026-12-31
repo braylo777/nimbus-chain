@@ -212,6 +212,24 @@ impl RecordLog {
         self.len += rec.len() as u64;
         Ok(())
     }
+
+    /// Replace the file at `path` by `bytes` with `write`, then append to the new file. `write` can fail after its
+    /// rename, when the open file is not the one at `path` any more: the log is failed until a replacement succeeds.
+    fn replace(
+        &mut self,
+        path: &Path,
+        bytes: &[u8],
+        write: impl FnOnce(&[u8]) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        self.failed = true;
+        write(bytes)?;
+        *self = RecordLog {
+            file: OpenOptions::new().append(true).open(path)?,
+            len: bytes.len() as u64,
+            failed: false,
+        };
+        Ok(())
+    }
 }
 
 /// Read a file of fixed-size records, cutting away a torn trailing record.
@@ -677,14 +695,9 @@ impl Certifier {
                 buf.extend_from_slice(&slot.to_be_bytes());
                 buf.extend_from_slice(d);
             }
-            durable("signed.bin", &buf)?;
-            self.signed_log = RecordLog {
-                file: OpenOptions::new()
-                    .append(true)
-                    .open(self.dir.join("signed.bin"))?,
-                len: buf.len() as u64,
-                failed: false,
-            };
+            let path = self.dir.join("signed.bin");
+            self.signed_log
+                .replace(&path, &buf, |b| durable("signed.bin", b))?;
             self.on_disk = self.signed.len();
         }
         Ok(())
@@ -860,5 +873,29 @@ mod tests {
         assert_eq!(buf, [1; 48]);
         log.append(&[2; 48]).unwrap();
         let _ = std::fs::remove_file(&p);
+    }
+
+    /// `durable_write` renames, then syncs the folder. If the sync fails, the open file has no name any more: a
+    /// record appended to it would be lost at the next open, so the log must refuse until a replacement succeeds.
+    #[test]
+    fn a_log_replaced_by_a_failed_write_takes_no_records() {
+        let dir = std::env::temp_dir().join(format!("nimbus-relog-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("signed.bin");
+        let (mut log, _) = load(&path, 4).unwrap();
+        log.append(b"aaaa").unwrap();
+        let renamed_then_failed = |b: &[u8]| {
+            durable_write(&dir, "signed.bin", b)?;
+            Err(std::io::Error::other("folder sync failed"))
+        };
+        assert!(log.replace(&path, b"bbbb", renamed_then_failed).is_err());
+        assert!(log.append(b"cccc").is_err(), "record went to a lost file");
+        assert_eq!(std::fs::read(&path).unwrap(), b"bbbb");
+        log.replace(&path, b"dddd", |b| durable_write(&dir, "signed.bin", b))
+            .unwrap();
+        log.append(b"eeee").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"ddddeeee");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
