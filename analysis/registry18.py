@@ -1,9 +1,10 @@
-"""Executed check of Lemma 9'' for the engine domains 0x09-0x12, using only the paper's layout table.
+"""Executed check of Lemma 9'' for the engine and light-client domains 0x09-0x13, using only the paper's layout table.
 1. Every code-produced input (registry_vectors.json, emitted by nimbus-core's registry_vectors test) parses under its
    table layout, consuming every byte; re-encoding gives the same bytes; SHA-384(input) equals the code's digest.
+   Every domain in the table has at least one code-produced input (0x0B: the journal file of step 2).
 2. The code's journal file parses as records len||seq||slot||entry||chain, and the chain recomputed from
    H(0x0B||"genesis") matches every stored link and the checkpoint's journal head.
-3. 25,000 random field tuples per domain (225,000 inputs): decode(encode(x)) = x, and no two distinct tuples share
+3. 25,000 random field tuples per domain (275,000 inputs): decode(encode(x)) = x, and no two distinct tuples share
    an input. Layouts shared across domains are reported: there only the domain byte separates them.
 """
 import hashlib, json, random, struct, sys
@@ -155,9 +156,21 @@ def p12(b):  # replay-state snapshot: a flat list of (width, value) fields; ever
 def e12(f): return b"".join(v if w < 0 else U(v, w) for w, v in f)
 CK_BODY = 120
 
+def p13(b):  # validator-set context, two layouts that the length separates (8 + 32n = 160 has no integer solution):
+    r = R(b)  # bound vote: genesis (48) || epoch (8) || set root (48) || batch size (8) || header digest (48)
+    if len(b) == 160: f = ("vote", r.take(48), r.u(8), r.take(48), r.u(8), r.take(48))
+    else:     # set root: n (8) || key_0 (32) || ... || key_{n-1} (32)
+        n = r.u(8)
+        if n == 0 or len(b) != 8 + 32 * n: raise Bad("keys")
+        f = ("set", n) + tuple(r.take(32) for _ in range(n))
+    r.end(); return f
+def e13(f):
+    if f[0] == "vote": return f[1] + U(f[2],8) + f[3] + U(f[4],8) + f[5]
+    return U(f[1],8) + b"".join(f[2:])
+
 LAYOUT = {0x09: (p09, e09), 0x0A: (p0A, e0A), 0x0B: (p0B, e0B), 0x0C: (p0C, e0C), 0x0D: (p0D, e0D),
           0x0E: (p0E, e0E), 0x0F: (p0F, e0F), 0x10: (p10, e10), 0x11: (p11, e11),
-          0x12: (p12, e12)}
+          0x12: (p12, e12), 0x13: (p13, e13)}
 
 # 1. code vectors
 V = json.load(open(f"{A}/registry_vectors.json"))
@@ -165,6 +178,7 @@ ok = 0
 for v in V["vectors"]:
     inp = bytes.fromhex(v["input"]); d = inp[0]; parse, enc = LAYOUT[d]
     f = parse(inp[1:]); assert enc(f) == inp[1:], v["name"]; assert H(inp).hex() == v["digest"], v["name"]; ok += 1
+assert {bytes.fromhex(v["input"])[0] for v in V["vectors"]} | {0x0B} == set(LAYOUT), "a domain has no code vector"
 print(f"code vectors: {ok}/{len(V['vectors'])} parse under the table layout, re-encode exactly, digests match")
 
 # 2. journal chain
@@ -216,6 +230,9 @@ def rnd(d):
         n = random.randint(0, 3); body += U(n, 4) + b"".join(U(k, 8) + rb(16) for k in sorted(random.sample(range(2 ** 30), n)))
         n = random.randint(0, 2); body += U(n, 4) + rb(CK_BODY * n)
         return p12(body)
+    if d == 0x13:
+        if r(1): return ("vote", rb(48), r(64), rb(48), r(64), rb(48))
+        n = random.randint(1, 8); return ("set", n) + tuple(rb(32) for _ in range(n))
     if d == 0x0D:
         f = [r(64)]; src = random.choice([0, 1, 2]); f.append(src)
         f += [r(64), rb(48)] if src == 0 else ([r(64)] if src == 1 else [r(64), r(64)])

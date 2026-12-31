@@ -21,7 +21,7 @@ saved JSON and write nothing. `mc_pipeline.py` needs about 2.2 GB of memory. The
 `certify_mc.py` can differ from the saved JSON in the last digit of one value (floating-point rounding).
 `engine_mc.py`, `engine_dispatch_mc.py` and `replication_mc.py` are slow.
 
-## The 14 scripts that the whitepaper cites
+## The 15 scripts that the whitepaper cites
 
 | Script | Backs | Inputs it reads | Writes |
 |---|---|---|---|
@@ -35,10 +35,11 @@ saved JSON and write nothing. `mc_pipeline.py` needs about 2.2 GB of memory. The
 | `retention_mc.py` | §6.6, certifier retention window | `engine_fsync_us.json`, `certify_bench.json` | `retention_mc.json` |
 | `snapshot_mc.py` | §6.6, certifier catch-up after a restart (Prop. Z8) | `certify_bench.json` | `snapshot_mc.json` |
 | `snapshot_stall_mc.py` | §6.6, engine snapshot stall and the 1 ms budget (Prop. Z9) | `recovery_bench.json` | `snapshot_stall_mc.json` |
-| `registry18.py` | Appendix B, engine hash-input layouts (Lemma 9″) | `registry_vectors.json` | `registry18.json` |
+| `registry18.py` | Appendix B, engine and light-client hash-input layouts (Lemma 9″) | `registry_vectors.json` | `registry18.json` |
 | `journal_extractor.py` | Appendix B, journal-chain extractor on truncated SHA-384 (Lemma 9‴) | none | `journal_extractor.json` |
 | `mc_single_slot.py` | §4.1, every vote pattern in one slot for n = 3–8 (Theorem B) | none | `mc_single_slot.json` |
 | `mc_pipeline.py` | §4.5, every reachable state for n = 6, f = 1, 3 slots (Theorem A′; Theorem A″, with and without conditions (i) and (ii) of Rule V+) | none | `mc_pipeline.json` |
+| `fast_bound.py` | O23 and Prop. U, fault bound of a two-delay fast path (arXiv:2102.12825); `--check` tests it | none | nothing |
 
 ## Other files
 
