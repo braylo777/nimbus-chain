@@ -47,8 +47,8 @@
 ## Example: signed receipts for a vehicle escrow (2026-12-26)
 - **Result:** 3 of 3 made-up sales and 10 of 10 events verify offline. For each sale, 20 of 20 edits to event fields are refused. A sale with 1 event missing or shown 2 times is refused (10 of 10 and 10 of 10). 4 of 4 demo keys must sign; 2 or 3 are refused.
 - **Size:** a proof is 602 or 650 bytes and takes about 0.14 ms to check.
-- **Limit:** the receipt shows that the 4 demo keys signed the events. It does not prove that Solana ran them. 1 receipt shows 1 event; only the check of all receipts of a sale shows that no signed event is missing. The keys and sales are made up.
-- **Next target:** receipts from a public Solana test network. 328 tests pass at `5accc12`. Results: [results/escrow_receipt.json](results/escrow_receipt.json).
+- **Limit:** the receipt shows that the 4 demo keys signed the events. It does not prove that Solana ran them. 1 receipt shows 1 event. The completeness check covers 1 signed batch: it shows that no event of that batch is missing. It cannot show a later batch for the same sale. The keys and sales are made up.
+- **Next target:** receipts from a public Solana test network. 329 tests pass at `71067f3`. Results: [results/escrow_receipt.json](results/escrow_receipt.json).
 
 ## Build and test
 ```bash
