@@ -1,17 +1,28 @@
 //! Light-client verification of a finality proof (whitepaper Proposition V).
 //!
 //! A proof that operation `x` is final at (height, rank) carries: the operation bytes, its index and the batch size,
-//! the RFC 6962 audit path, the 154-byte header, and a certificate of ⌈0.8n⌉ validator signatures on SHA-384(header).
+//! the RFC 6962 audit path, the 154-byte header, and a certificate of ⌈0.8n⌉ validator signatures.
 //! Acceptance of a false proof requires a hash collision / second preimage (Proposition Q) or a signature forgery
 //! (Theorem A*).
+//!
+//! What the validators sign depends on the set (`ValidatorSet::vote_digest`):
+//! * **bound** (`ValidatorSet::bound`): H(0x13 ‖ genesis ‖ epoch ‖ set root ‖ batch size ‖ header digest). A proof for
+//!   another chain, epoch, validator set or batch size fails as `Signature`.
+//! * **legacy, unbound** (`ValidatorSet::new` alone): the header digest. The caller must know from elsewhere that the
+//!   header belongs to this chain and epoch, and must not rely on `batch_size`.
+//!
+//! One proof shows that one operation is in a batch. `ValidatorSet::verify_complete` shows that a list of proofs is
+//! the whole batch.
 #![forbid(unsafe_code)]
 
 use ed25519_dalek::VerifyingKey;
-use nimbus_hash::{domain, hash_tagged, leaf_hash, verify_audit_path, Hash, BATCH};
+use nimbus_hash::{domain, hash_tagged, leaf_hash, merkle_root, verify_audit_path, Hash, BATCH};
 use nimbus_sig::{CheckedKey, Item};
 use std::collections::HashSet;
 
 pub const HEADER_LEN: usize = 154;
+/// Domain of a bound vote and of the validator-set root inside it (lengths 160 and 8 + 32n never coincide).
+pub const CONTEXT_TAG: u8 = 0x13;
 
 /// Parsed header: 0x02 ‖ height(8) ‖ rank(1) ‖ batch_root(48) ‖ prev(48) ‖ history_acc(48).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,7 +70,7 @@ pub fn header_digest(header_bytes: &[u8]) -> Hash {
 
 #[derive(Clone, Debug)]
 pub struct Certificate {
-    /// (validator index, signature over header_digest)
+    /// (validator index, signature over `ValidatorSet::vote_digest`)
     pub sigs: Vec<(u16, [u8; 64])>,
 }
 
@@ -185,12 +196,17 @@ pub enum Error {
     EmptySet,
     /// A validator key listed more than once: one signer would count as several.
     DuplicateKey,
+    /// The proofs are not one whole batch: an operation is missing or repeated, or the headers differ.
+    Incomplete,
 }
 
-/// The validator set a light client trusts (from genesis or a verified epoch change).
+/// The validator set a light client trusts. The caller supplies it (from genesis or another trusted source): this
+/// crate has no epoch-change verification.
 pub struct ValidatorSet {
     /// `CheckedKey`s: a weak key cannot be part of a set.
     pub keys: Vec<CheckedKey>,
+    /// (genesis hash, epoch) that votes must name; `None`: legacy, unbound.
+    context: Option<(Hash, u64)>,
 }
 
 impl ValidatorSet {
@@ -208,7 +224,45 @@ impl ValidatorSet {
         if !keys.iter().all(|k| seen.insert(*k)) {
             return Err(Error::DuplicateKey);
         }
-        Ok(ValidatorSet { keys })
+        Ok(ValidatorSet {
+            keys,
+            context: None,
+        })
+    }
+
+    /// Accept only votes made for this chain, this epoch, exactly this set and the proof's batch size.
+    pub fn bound(self, genesis: Hash, epoch: u64) -> ValidatorSet {
+        ValidatorSet {
+            context: Some((genesis, epoch)),
+            ..self
+        }
+    }
+
+    /// H(0x13 ‖ n (8) ‖ keys in index order (32 each)).
+    pub fn root(&self) -> Hash {
+        let mut b = (self.keys.len() as u64).to_be_bytes().to_vec();
+        self.keys
+            .iter()
+            .for_each(|k| b.extend_from_slice(k.as_bytes()));
+        hash_tagged(CONTEXT_TAG, &[&b])
+    }
+
+    /// What a validator of this set signs for a header (its 154 bytes) over a batch of `batch_size` operations.
+    pub fn vote_digest(&self, header_bytes: &[u8], batch_size: u64) -> Hash {
+        let header = header_digest(header_bytes);
+        let Some((genesis, epoch)) = &self.context else {
+            return header;
+        };
+        hash_tagged(
+            CONTEXT_TAG,
+            &[
+                genesis,
+                &epoch.to_be_bytes(),
+                &self.root(),
+                &batch_size.to_be_bytes(),
+                &header,
+            ],
+        )
     }
 
     pub fn quorum(&self) -> usize {
@@ -236,7 +290,7 @@ impl ValidatorSet {
             });
         }
         let mut seen = vec![false; self.keys.len()];
-        let digest = header_digest(&p.header);
+        let digest = self.vote_digest(&p.header, p.batch_size);
         let mut items = Vec::with_capacity(p.cert.sigs.len());
         for (i, s) in &p.cert.sigs {
             let i = *i as usize;
@@ -256,6 +310,31 @@ impl ValidatorSet {
         }
         Ok(header)
     }
+
+    /// Verify that `proofs`, in any order, are every operation of one batch: each proof verifies, all share one
+    /// header, the indices are 0..n once each, and the Merkle root rebuilt from the operations is the header's. The
+    /// last check fixes n even where the votes do not sign it.
+    pub fn verify_complete(&self, proofs: &[FinalityProof]) -> Result<Header, Error> {
+        let n = proofs.len();
+        let first = proofs.first().ok_or(Error::Incomplete)?;
+        let mut ops: Vec<Option<&[u8]>> = vec![None; n];
+        for p in proofs {
+            self.verify(p)?;
+            if p.header != first.header || p.batch_size != n as u64 {
+                return Err(Error::Incomplete);
+            }
+            // `verify` refuses an index outside the batch.
+            if ops[p.index as usize].replace(&p.op).is_some() {
+                return Err(Error::Incomplete);
+            }
+        }
+        let header = Header::decode(&first.header)?;
+        let ops: Vec<&[u8]> = ops.into_iter().flatten().collect();
+        if ops.len() != n || merkle_root(BATCH, &ops) != header.batch_root {
+            return Err(Error::Incomplete);
+        }
+        Ok(header)
+    }
 }
 
 /// Test/benchmark helper: build a valid proof for `ops[index]` signed by validators `signers`.
@@ -264,12 +343,37 @@ pub mod testkit {
     use ed25519_dalek::{Signer, SigningKey};
     use nimbus_hash::{audit_path, root_from_leaf_hashes};
 
+    /// Legacy, unbound: the signers sign the header digest.
     pub fn build(
         ops: &[Vec<u8>],
         index: usize,
         height: u64,
         keys: &[SigningKey],
         signers: &[usize],
+    ) -> FinalityProof {
+        build_with(ops, index, height, keys, signers, header_digest)
+    }
+
+    /// The signers sign what `set` asks for (`ValidatorSet::vote_digest`).
+    pub fn build_for(
+        set: &ValidatorSet,
+        ops: &[Vec<u8>],
+        index: usize,
+        height: u64,
+        keys: &[SigningKey],
+        signers: &[usize],
+    ) -> FinalityProof {
+        let vote = |h: &[u8]| set.vote_digest(h, ops.len() as u64);
+        build_with(ops, index, height, keys, signers, vote)
+    }
+
+    fn build_with(
+        ops: &[Vec<u8>],
+        index: usize,
+        height: u64,
+        keys: &[SigningKey],
+        signers: &[usize],
+        vote: impl Fn(&[u8]) -> Hash,
     ) -> FinalityProof {
         let leaves: Vec<Hash> = ops.iter().map(|o| leaf_hash(BATCH, o)).collect();
         let root = root_from_leaf_hashes(BATCH, &leaves);
@@ -282,7 +386,7 @@ pub mod testkit {
         }
         .encode()
         .to_vec();
-        let d = header_digest(&header);
+        let d = vote(&header);
         let sigs = signers
             .iter()
             .map(|&i| (i as u16, keys[i].sign(&d).to_bytes()))

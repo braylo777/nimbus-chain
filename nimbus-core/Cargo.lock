@@ -447,6 +447,7 @@ dependencies = [
  "nimbus-feed",
  "nimbus-hash",
  "nimbus-journal",
+ "nimbus-lightclient",
  "nimbus-match",
  "nimbus-order",
  "nimbus-sig",

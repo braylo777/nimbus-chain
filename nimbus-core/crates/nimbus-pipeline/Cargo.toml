@@ -18,6 +18,7 @@ rand = "0.10"
 [dev-dependencies]
 proptest = "1"
 nimbus-feed = { path = "../nimbus-feed" }
+nimbus-lightclient = { path = "../nimbus-lightclient" }
 sha2 = "0.11"
 
 [[bin]]

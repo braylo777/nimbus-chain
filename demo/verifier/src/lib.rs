@@ -29,6 +29,7 @@ pub fn code(e: &Error) -> i64 {
         Error::WeakKey => -9,
         Error::EmptySet => BAD_SET_LEN,
         Error::DuplicateKey => -12,
+        Error::Incomplete => -13,
     }
 }
 /// No validator set loaded.

@@ -1,4 +1,4 @@
-//! Domain-registry vectors for the paper's Lemma 9″ table (domains 0x09–0x11): for each message type the exact hash
+//! Domain-registry vectors for the paper's Lemma 9″ table (domains 0x09–0x13): for each message type the exact hash
 //! input the code produces and its SHA-384 digest, plus a real journal file. Written as JSON to $REGISTRY_VECTORS
 //! (if set) so an independent checker can parse every input with the paper's layout table alone.
 use ed25519_dalek::SigningKey;
@@ -201,6 +201,33 @@ fn registry_vectors_match_the_layout_table() {
     let (body, digest) = snap.split_at(snap.len() - 48);
     assert_eq!(hash_tagged(0x12, &[body]).as_slice(), digest);
     push(0x12, "replay snapshot", body.to_vec());
+    // Light-client votes (0x13): the validator-set root and the vote that names it.
+    let keys = [k.verifying_key(), bridge[0].verifying_key()];
+    let set = nimbus_lightclient::ValidatorSet::new(&keys)
+        .unwrap()
+        .bound([0xA1; 48], 7);
+    let mut list = 2u64.to_be_bytes().to_vec();
+    keys.iter().for_each(|k| list.extend(k.to_bytes()));
+    assert_eq!(set.root(), hash_tagged(0x13, &[&list]));
+    push(0x13, "validator set", list);
+    let header = nimbus_lightclient::Header {
+        height: 5,
+        rank: 0,
+        batch_root: [1; 48],
+        prev: [2; 48],
+        history: [3; 48],
+    }
+    .encode();
+    let vote = [
+        &[0xA1; 48][..],
+        &7u64.to_be_bytes(),
+        &set.root(),
+        &3u64.to_be_bytes(),
+        &nimbus_lightclient::header_digest(&header),
+    ]
+    .concat();
+    assert_eq!(set.vote_digest(&header, 3), hash_tagged(0x13, &[&vote]));
+    push(0x13, "bound vote", vote);
     if let Ok(path) = std::env::var("REGISTRY_VECTORS") {
         let json = format!(
             "{{\"vectors\":[{}],\"journal_hex\":\"{}\",\"journal_head\":\"{}\",\"checkpoint_journal_head\":\"{}\"}}",

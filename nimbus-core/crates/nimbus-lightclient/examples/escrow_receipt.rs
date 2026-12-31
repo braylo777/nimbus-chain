@@ -7,7 +7,7 @@
 //!
 //! Run (no network use): `cargo run --release --example escrow_receipt [OUT.json]`
 use ed25519_dalek::SigningKey;
-use nimbus_lightclient::{testkit, verify_bytes, Error, FinalityProof, ValidatorSet};
+use nimbus_lightclient::{testkit, Error, FinalityProof, ValidatorSet};
 use std::{collections::BTreeMap, fmt::Write, time::Instant};
 
 /// One line for each event: order id, kind, cents moved, Solana signature (hex), title hash (hex).
@@ -65,17 +65,21 @@ pub fn demo_validators() -> (Vec<SigningKey>, ValidatorSet) {
     (keys, set)
 }
 
-/// Verify every proof of one sale, then add up the cents by kind from the verified bytes only.
+/// Verify that the proofs are every event of one sale, once each, then add up the cents by kind from the verified
+/// bytes only.
 pub fn settle(
     set: &ValidatorSet,
     proofs: &[Vec<u8>],
 ) -> Result<BTreeMap<&'static str, u64>, Error> {
+    let proofs = proofs
+        .iter()
+        .map(|p| FinalityProof::decode(p))
+        .collect::<Result<Vec<_>, _>>()?;
+    set.verify_complete(&proofs)?;
     let mut sums = BTreeMap::new();
-    for p in proofs {
-        verify_bytes(set, p)?;
-        let op = FinalityProof::decode(p)?.op;
-        let cents = u64::from_be_bytes(op[9..17].try_into().expect("8"));
-        *sums.entry(KINDS[op[8] as usize - 1]).or_insert(0) += cents;
+    for p in &proofs {
+        let cents = u64::from_be_bytes(p.op[9..17].try_into().expect("8"));
+        *sums.entry(KINDS[p.op[8] as usize - 1]).or_insert(0) += cents;
     }
     Ok(sums)
 }
@@ -89,6 +93,22 @@ pub fn edits(set: &ValidatorSet, proofs: &[Vec<u8>]) -> (usize, usize) {
             p.op[from + n * (to - from - 1) / 4] ^= 1 << n;
             tried += 1;
             refused += usize::from(set.verify(&p) == Err(Error::Inclusion));
+        }
+    }
+    (tried, refused)
+}
+
+/// Show the sale with event i twice, and without event i, for each i. Returns (tried, refused).
+pub fn incomplete(set: &ValidatorSet, proofs: &[Vec<u8>]) -> (usize, usize) {
+    let (mut tried, mut refused) = (0, 0);
+    for i in 0..proofs.len() {
+        let mut twice = proofs.to_vec();
+        twice.push(proofs[i].clone());
+        let mut cut = proofs.to_vec();
+        cut.remove(i);
+        for list in [twice, cut] {
+            tried += 1;
+            refused += usize::from(settle(set, &list) == Err(Error::Incomplete));
         }
     }
     (tried, refused)
@@ -118,6 +138,8 @@ fn main() {
         assert_eq!(get("deposit"), paid, "cents in = cents out");
         let (tried, refused) = edits(&set, &proofs);
         assert_eq!((tried, refused), (20, 20));
+        let (lists, stopped) = incomplete(&set, &proofs);
+        assert_eq!((lists, stopped), (2 * ops.len(), 2 * ops.len()));
         for signers in [&[0, 1][..], &[0, 1, 2]] {
             let have = signers.len();
             assert_eq!(
@@ -128,7 +150,8 @@ fn main() {
         ok += 1;
         let order = u64::from_be_bytes(ops[0][..8].try_into().expect("8"));
         println!(
-            "sale {order}: {0} of {0} events verify; edits refused {refused} of {tried}; 2 of 4 and 3 of 4 keys refused; \
+            "sale {order}: {0} of {0} events verify; edits refused {refused} of {tried}; \
+             repeated or missing event refused {stopped} of {lists}; 2 of 4 and 3 of 4 keys refused; \
              cents {sums:?}; {1} proof bytes each; {ms:.3} ms each",
             proofs.len(),
             proofs[0].len()
@@ -142,6 +165,7 @@ fn main() {
         let list: Vec<String> = proofs.iter().map(|p| format!("\"{}\"", hex(p))).collect();
         rows.push(format!(
             "  {{\"order_id\": \"{order}\", \"events\": {}, \"cents\": {sums:?}, \"edits_refused\": \"{refused} of {tried}\", \
+             \"incomplete_refused\": \"{stopped} of {lists}\", \
              \"proof_bytes_each\": {}, \"verify_ms_each\": {ms:.3},\n   \"proofs_hex\": [\n    {}]}}",
             proofs.len(),
             proofs[0].len(),
