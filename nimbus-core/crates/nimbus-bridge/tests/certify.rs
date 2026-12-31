@@ -617,3 +617,36 @@ fn a_snapshot_does_not_survive_a_substituted_journal() {
         let _ = std::fs::remove_dir_all(d);
     }
 }
+
+/// Stray bytes in `signed.bin` would push the next signing record off its boundary, and a restart would forget it.
+#[test]
+fn stray_bytes_in_the_signing_log_stop_the_certifier() {
+    let (de, dc) = (dir("stray-engine"), dir("stray-cert"));
+    let g = genesis();
+    let (mut p, _) = Pipeline::open(&de, cfg(), &g, operator(), None).unwrap();
+    let mut t = Traffic::new(3);
+    let cks: Vec<_> = (1..=3)
+        .filter_map(|s| p.process_slot(s, &t.slot(s, 20)).unwrap().checkpoint)
+        .collect();
+    std::fs::copy(de.join("journal.bin"), dc.join("journal.bin")).unwrap();
+    let open =
+        || Certifier::open(&dc, cfg(), &g, operator().verifying_key(), validator(0), 0).unwrap();
+    let mut c = open();
+    c.certify(&cks[0]).unwrap();
+    let log = dc.join("signed.bin");
+    let mut f = std::fs::OpenOptions::new().append(true).open(&log).unwrap();
+    std::io::Write::write_all(&mut f, &[0xAB; 20]).unwrap();
+    assert!(matches!(c.certify(&cks[1]), Err(CertifyError::Io(_))));
+    drop(c);
+    let mut c = open();
+    c.certify(&cks[1]).unwrap();
+    let b = std::fs::read(&log).unwrap();
+    let slots: Vec<u64> = b
+        .chunks(56)
+        .map(|r| u64::from_be_bytes(r[..8].try_into().unwrap()))
+        .collect();
+    assert_eq!(slots, [cks[0].slot, cks[1].slot]);
+    for d in [&de, &dc] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
