@@ -10,6 +10,9 @@
 //! under a different operator-signed checkpoint for the same slot is refused as `Equivocation`: two signed
 //! checkpoints for one slot are proof that the operator misbehaved, and must never both pay.
 //!
+//! Each file is checked before each write: if its length is not what the bridge wrote, or an earlier write failed,
+//! nothing is written and nothing is released until the bridge is opened again (`RecordLog`).
+//!
 //! The operator key alone cannot stop a fabricated checkpoint for a slot the bridge has not yet seen. A bridge opened
 //! with `open_certified` therefore also requires a `Certificate`: co-signatures of at least `quorum` validators on
 //! the same checkpoint digest (domain 0x0C), where 3·quorum > 2n. A validator co-signs only the checkpoint it
@@ -79,7 +82,7 @@ pub enum CertError {
     UnknownValidator,
     DuplicateSigner,
     Signature,
-    /// The validator set itself is unusable: a weak key, or a quorum with 3·quorum ≤ 2n or above n.
+    /// The validator set itself is unusable: a weak or repeated key, or a quorum with 3·quorum ≤ 2n or above n.
     BadSet,
 }
 
@@ -119,7 +122,12 @@ impl Validators {
         let keys = keys
             .iter()
             .map(|k| CheckedKey::new(k.to_bytes()).ok_or(CertError::BadSet))
-            .collect::<Result<_, _>>()?;
+            .collect::<Result<Vec<_>, _>>()?;
+        // `CheckedKey`s are canonically encoded, so equal keys have equal bytes: one signer never counts twice.
+        let mut seen = HashSet::with_capacity(n);
+        if !keys.iter().all(|k| seen.insert(*k)) {
+            return Err(CertError::BadSet);
+        }
         Ok(Validators { keys, quorum })
     }
 
@@ -168,13 +176,64 @@ pub struct Settlement {
     operator: VerifyingKey,
     validators: Option<Validators>,
     settled: HashSet<Hash>,
-    log: File,
+    log: RecordLog,
     checkpoints: HashMap<u64, Hash>,
-    cklog: File,
+    cklog: RecordLog,
+}
+
+/// An append-only file of fixed-size records. A partial write would push every later record off its boundary, where
+/// the next open cannot find it, so each append first checks the length, and the first error is final: reopen the
+/// file, which cuts the torn record away.
+struct RecordLog {
+    file: File,
+    len: u64,
+    failed: bool,
+}
+
+impl RecordLog {
+    /// Refuse if an earlier append failed or the file does not end where this log left it.
+    fn check(&mut self) -> std::io::Result<()> {
+        self.failed = self.failed || self.file.metadata()?.len() != self.len;
+        if self.failed {
+            return Err(std::io::Error::other(
+                "record log damaged or an earlier write failed: open it again",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Append one record and make it durable.
+    fn append(&mut self, rec: &[u8]) -> std::io::Result<()> {
+        self.check()?;
+        self.failed = true;
+        self.file.write_all(rec)?;
+        self.file.sync_data()?;
+        self.failed = false;
+        self.len += rec.len() as u64;
+        Ok(())
+    }
+
+    /// Replace the file at `path` by `bytes` with `write`, then append to the new file. `write` can fail after its
+    /// rename, when the open file is not the one at `path` any more: the log is failed until a replacement succeeds.
+    fn replace(
+        &mut self,
+        path: &Path,
+        bytes: &[u8],
+        write: impl FnOnce(&[u8]) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        self.failed = true;
+        write(bytes)?;
+        *self = RecordLog {
+            file: OpenOptions::new().append(true).open(path)?,
+            len: bytes.len() as u64,
+            failed: false,
+        };
+        Ok(())
+    }
 }
 
 /// Read a file of fixed-size records, cutting away a torn trailing record.
-fn load(path: &Path, rec: usize) -> Result<(File, Vec<u8>), SettleError> {
+fn load(path: &Path, rec: usize) -> Result<(RecordLog, Vec<u8>), SettleError> {
     let mut f = OpenOptions::new()
         .read(true)
         .append(true)
@@ -182,13 +241,21 @@ fn load(path: &Path, rec: usize) -> Result<(File, Vec<u8>), SettleError> {
         .open(path)?;
     let mut buf = Vec::new();
     f.read_to_end(&mut buf)?;
+    if buf.is_empty() {
+        nimbus_journal::sync_parent(path)?; // new, or created just before a crash
+    }
     let whole = buf.len() / rec * rec;
     if whole != buf.len() {
         f.set_len(whole as u64)?;
         f.sync_all()?;
         buf.truncate(whole);
     }
-    Ok((f, buf))
+    let log = RecordLog {
+        file: f,
+        len: whole as u64,
+        failed: false,
+    };
+    Ok((log, buf))
 }
 
 impl Settlement {
@@ -268,16 +335,16 @@ impl Settlement {
     }
 
     fn record(&mut self, p: &ReceiptProof, leaf: Hash) -> Result<(), SettleError> {
+        self.log.check()?;
+        self.cklog.check()?;
         let slot = p.checkpoint.slot;
         if !self.checkpoints.contains_key(&slot) {
             let mut rec = slot.to_be_bytes().to_vec();
             rec.extend_from_slice(&p.checkpoint.digest());
-            self.cklog.write_all(&rec)?;
-            self.cklog.sync_data()?;
+            self.cklog.append(&rec)?;
             self.checkpoints.insert(slot, p.checkpoint.digest());
         }
-        self.log.write_all(&leaf)?;
-        self.log.sync_data()?;
+        self.log.append(&leaf)?;
         self.settled.insert(leaf);
         Ok(())
     }
@@ -421,7 +488,7 @@ pub struct Certifier {
     index: u16,
     operator: VerifyingKey,
     signed: std::collections::BTreeMap<u64, Hash>,
-    signed_log: File,
+    signed_log: RecordLog,
     /// Signing records currently in `signed.bin` (retained or not yet compacted away).
     on_disk: usize,
     dir: std::path::PathBuf,
@@ -628,10 +695,9 @@ impl Certifier {
                 buf.extend_from_slice(&slot.to_be_bytes());
                 buf.extend_from_slice(d);
             }
-            durable("signed.bin", &buf)?;
-            self.signed_log = std::fs::OpenOptions::new()
-                .append(true)
-                .open(self.dir.join("signed.bin"))?;
+            let path = self.dir.join("signed.bin");
+            self.signed_log
+                .replace(&path, &buf, |b| durable("signed.bin", b))?;
             self.on_disk = self.signed.len();
         }
         Ok(())
@@ -688,8 +754,7 @@ impl Certifier {
             None => {
                 let mut rec = ck.slot.to_be_bytes().to_vec();
                 rec.extend_from_slice(&d);
-                self.signed_log.write_all(&rec)?;
-                self.signed_log.sync_data()?;
+                self.signed_log.append(&rec)?;
                 self.signed.insert(ck.slot, d);
                 self.on_disk += 1;
             }
@@ -786,4 +851,51 @@ pub fn certify_with(
         (sigs.len() == quorum).then_some(Certificate { sigs }),
         refusals,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The first write error is final, also after the disk works again.
+    #[test]
+    fn a_record_log_stops_after_one_write_error() {
+        let p = std::env::temp_dir().join(format!("nimbus-reclog-{}", std::process::id()));
+        let _ = std::fs::remove_file(&p);
+        let (mut log, _) = load(&p, 48).unwrap();
+        log.append(&[1; 48]).unwrap();
+        let good = std::mem::replace(&mut log.file, File::open(&p).unwrap());
+        assert!(log.append(&[2; 48]).is_err(), "a read-only handle");
+        log.file = good;
+        assert!(log.append(&[2; 48]).is_err(), "stopped");
+        drop(log);
+        let (mut log, buf) = load(&p, 48).unwrap();
+        assert_eq!(buf, [1; 48]);
+        log.append(&[2; 48]).unwrap();
+        let _ = std::fs::remove_file(&p);
+    }
+
+    /// `durable_write` renames, then syncs the folder. If the sync fails, the open file has no name any more: a
+    /// record appended to it would be lost at the next open, so the log must refuse until a replacement succeeds.
+    #[test]
+    fn a_log_replaced_by_a_failed_write_takes_no_records() {
+        let dir = std::env::temp_dir().join(format!("nimbus-relog-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("signed.bin");
+        let (mut log, _) = load(&path, 4).unwrap();
+        log.append(b"aaaa").unwrap();
+        let renamed_then_failed = |b: &[u8]| {
+            durable_write(&dir, "signed.bin", b)?;
+            Err(std::io::Error::other("folder sync failed"))
+        };
+        assert!(log.replace(&path, b"bbbb", renamed_then_failed).is_err());
+        assert!(log.append(b"cccc").is_err(), "record went to a lost file");
+        assert_eq!(std::fs::read(&path).unwrap(), b"bbbb");
+        log.replace(&path, b"dddd", |b| durable_write(&dir, "signed.bin", b))
+            .unwrap();
+        log.append(b"eeee").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"ddddeeee");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

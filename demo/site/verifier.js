@@ -12,6 +12,7 @@ export const ERRORS = {
   "-10": "no validator set loaded",
   "-11": "validator set length",
   "-12": "repeated validator key",
+  "-13": "not one whole batch",
 };
 
 export function hexToBytes(h) {

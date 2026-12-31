@@ -375,3 +375,86 @@ fn certified_bridge_needs_a_validator_quorum_on_the_checkpoint() {
     assert_eq!(s.settled_count(), 2);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// One validator listed three times would meet the quorum of 3 with two signers.
+#[test]
+fn a_repeated_validator_key_is_refused() {
+    let [a, b, c, d] = [1u8, 2, 3, 4].map(|i| SigningKey::from_bytes(&[i; 32]).verifying_key());
+    for keys in [[a, a, a, b], [a, b, c, a]] {
+        assert_eq!(Validators::new(&keys, 3).err(), Some(CertError::BadSet));
+    }
+    assert!(Validators::new(&[a, b, c, d], 3).is_ok());
+}
+
+/// A partial write leaves stray bytes in a log. The next record would then start off its boundary, and a restart
+/// would not find it: the same receipt would pay again.
+#[test]
+fn stray_bytes_in_a_log_stop_the_bridge_and_no_receipt_pays_twice() {
+    let d = dir("stray");
+    let user = SigningKey::from_bytes(&[1; 32]);
+    let operator = SigningKey::from_bytes(&[9; 32]);
+    let g = Genesis {
+        accounts: vec![(7, user.verifying_key())],
+        deposits: vec![(0, 7, 1_000, 50_000)],
+        bridge: Vec::new(),
+        bridge_threshold: 0,
+        deposit_cap: None,
+        fees: Default::default(),
+    };
+    let cfg = Config {
+        markets: 1,
+        max_life: 100,
+        fsync: true,
+        min_batch: 16,
+    };
+    let (mut p, _) = Pipeline::open(&d.join("engine"), cfg, &g, operator.clone(), None).unwrap();
+    let proofs: Vec<ReceiptProof> = (0..3)
+        .map(|nonce| {
+            let action = Action {
+                market: 0,
+                acct: 7,
+                nonce,
+                expiry_slot: 50,
+                kind: ActionKind::Withdraw {
+                    base: 0,
+                    quote: 1_000,
+                },
+            };
+            let w = Entry::Action(SignedAction::sign(action, &user)).to_bytes();
+            p.process_slot(nonce + 1, &[w]).unwrap().proof(0).unwrap()
+        })
+        .collect();
+    for file in ["settled.bin", "settled.checkpoints"] {
+        let sub = d.join(file.replace('.', "-"));
+        std::fs::create_dir_all(&sub).unwrap();
+        let open = || Settlement::open(&sub.join("settled.bin"), operator.verifying_key()).unwrap();
+        let mut s = open();
+        let mut paid = [0; 3];
+        paid[0] += usize::from(s.pay(&proofs[0]).is_ok());
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(sub.join(file))
+            .unwrap();
+        std::io::Write::write_all(&mut f, &[0xAB; 20]).unwrap();
+        let mut released = 0;
+        for (i, proof) in proofs.iter().enumerate().skip(1) {
+            let r = s.pay(proof);
+            released += usize::from(r.is_ok());
+            paid[i] += usize::from(r.is_ok());
+        }
+        // The next open cuts the stray bytes; what was refused is then paid, once.
+        for _ in 0..2 {
+            drop(s);
+            s = open();
+            for (i, proof) in proofs.iter().enumerate() {
+                paid[i] += usize::from(s.pay(proof).is_ok());
+            }
+        }
+        assert_eq!(
+            (released, paid),
+            (0, [1, 1, 1]),
+            "{file}: (instructions after the damage, payments of each receipt)"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

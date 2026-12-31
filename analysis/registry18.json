@@ -1,8 +1,8 @@
 {
- "code_vectors": 16,
+ "code_vectors": 18,
  "journal_records": 3,
- "random_inputs": 250000,
- "distinct": 250000,
+ "random_inputs": 275000,
+ "distinct": 275000,
  "shared_layouts": {
   "0x9": [],
   "0xa": [],
@@ -17,6 +17,7 @@
   "0xf": [],
   "0x10": [],
   "0x11": [],
-  "0x12": []
+  "0x12": [],
+  "0x13": []
  }
 }

@@ -4,7 +4,7 @@ A local Ethereum-compatible chain on your own CPU, with a test token contract, d
 For local development only — nothing here has real value.
 
 ## Requirements
-- Node.js 18+ (https://nodejs.org). Check with `node -v`.
+- Node.js 22+ (https://nodejs.org). Check with `node -v`.
 
 ## Install
     npm install

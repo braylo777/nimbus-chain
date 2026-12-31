@@ -42,3 +42,24 @@ fn every_edit_and_every_short_quorum_is_refused() {
         }
     }
 }
+
+/// Each proof verifies alone, so only a check of the whole sale can see that an event is missing or shown twice.
+#[test]
+fn a_sale_with_a_repeated_or_missing_event_is_refused() {
+    let (_, set) = demo_validators();
+    let (mut events, mut repeated, mut missing) = (0, 0, 0);
+    for sale in 0..sales().len() {
+        let all = proofs(sale);
+        assert!(settle(&set, &all).is_ok());
+        for i in 0..all.len() {
+            events += 1;
+            let mut twice = all.clone();
+            twice.push(all[i].clone());
+            repeated += usize::from(settle(&set, &twice).is_err());
+            let mut cut = all.clone();
+            cut.remove(i);
+            missing += usize::from(settle(&set, &cut).is_err());
+        }
+    }
+    assert_eq!((events, repeated, missing), (10, 10, 10));
+}
