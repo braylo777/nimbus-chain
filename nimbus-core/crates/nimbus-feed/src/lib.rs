@@ -61,6 +61,8 @@ pub enum FeedError {
     },
     /// A small-order feed key: anyone can produce signatures that verify under it.
     WeakKey(u16),
+    /// The key at this index is already in the set: 1 holder would count more than once towards the quorum.
+    DuplicateKey(u16),
     Threshold,
 }
 
@@ -148,7 +150,7 @@ pub struct FeedSet {
 }
 
 impl FeedSet {
-    /// Validated constructor: 1 ≤ threshold ≤ keys, no weak keys, at most `MAX_SIGNERS` keys.
+    /// Validated constructor: 1 ≤ threshold ≤ keys, no weak or repeated keys, at most `MAX_SIGNERS` keys.
     pub fn new(
         keys: Vec<VerifyingKey>,
         threshold: usize,
@@ -166,6 +168,10 @@ impl FeedSet {
             .enumerate()
             .map(|(i, k)| CheckedKey::new(k.to_bytes()).ok_or(FeedError::WeakKey(i as u16)))
             .collect::<Result<Vec<_>, _>>()?;
+        // A CheckedKey is canonically encoded, so equal keys have equal bytes.
+        if let Some(i) = (1..keys.len()).find(|&i| keys[..i].contains(&keys[i])) {
+            return Err(FeedError::DuplicateKey(i as u16));
+        }
         Ok(FeedSet {
             keys,
             threshold,
@@ -381,6 +387,24 @@ mod tests {
             FeedSet::new(keys, 0, 1, 1).unwrap_err(),
             FeedError::Threshold
         );
+    }
+
+    #[test]
+    fn one_key_listed_twice_cannot_fill_the_quorum() {
+        let (k, _) = setup();
+        let vk = |i: usize| k[i].verifying_key();
+        // 1 key in 3 places would meet a threshold of 3 with 1 signer.
+        let new = |keys| FeedSet::new(keys, 3, 500, 100).map(|_| ());
+        assert_eq!(
+            new(vec![vk(0), vk(0), vk(0)]),
+            Err(FeedError::DuplicateKey(1))
+        );
+        // The copies do not have to be next to each other.
+        assert_eq!(
+            new(vec![vk(0), vk(1), vk(2), vk(0)]),
+            Err(FeedError::DuplicateKey(3))
+        );
+        assert_eq!(new(vec![vk(0), vk(1), vk(2)]), Ok(()));
     }
 
     #[test]
